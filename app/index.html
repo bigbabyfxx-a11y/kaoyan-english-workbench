@@ -53,15 +53,15 @@
       height: 58px;
       background: var(--bg-surface);
       border-bottom: 1px solid var(--border);
-      padding: 0 20px;
+      padding: 0 18px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       flex-shrink: 0;
-      gap: 12px;
+      gap: 10px;
     }
 
-    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
     .brand-mark {
       width: 30px;
@@ -73,9 +73,10 @@
       place-items: center;
       font-weight: 700;
       font-size: 14px;
+      flex-shrink: 0;
     }
 
-    .brand-title { font-size: 15px; font-weight: 600; }
+    .brand-title { font-size: 15px; font-weight: 600; white-space: nowrap; }
 
     .track-select {
       height: 30px;
@@ -87,24 +88,26 @@
       font-size: 12px;
       font-weight: 500;
       cursor: pointer;
+      max-width: 220px;
     }
 
-    .topbar-controls { display: flex; align-items: center; gap: 8px; }
+    .topbar-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
     .btn {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      height: 34px;
-      padding: 0 12px;
+      gap: 5px;
+      height: 32px;
+      padding: 0 11px;
       border-radius: var(--radius-sm);
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 500;
       cursor: pointer;
       border: 1px solid var(--border);
       background: var(--bg-surface);
       color: var(--ink-primary);
       transition: background 0.15s ease, border-color 0.15s ease;
+      white-space: nowrap;
     }
     .btn:hover:not(:disabled) { background: var(--bg-subtle); border-color: var(--border-strong); }
     .btn:disabled { opacity: 0.6; cursor: not-allowed; }
@@ -115,11 +118,11 @@
 
     .timer-pill {
       font-variant-numeric: tabular-nums;
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 500;
       color: var(--ink-secondary);
       background: var(--bg-subtle);
-      padding: 5px 12px;
+      padding: 5px 10px;
       border-radius: 99px;
     }
 
@@ -187,12 +190,11 @@
     .para-num { font-family: -apple-system, sans-serif; font-size: 11px; font-weight: 600; color: var(--ink-muted); margin-right: 6px; }
     .sentence { transition: background 0.25s ease; border-radius: 4px; padding: 1px 2px; }
     .sentence.highlighted { background: var(--highlight-bg); box-shadow: 0 0 0 2px var(--highlight-bg); }
-    .vocab-word { border-bottom: 1.5px dashed var(--accent); cursor: pointer; padding-bottom: 1px; }
-    .vocab-word:hover { background: var(--accent-soft); }
 
     .syntax-box {
       display: none;
       margin-top: 10px;
+      margin-bottom: 16px;
       padding: 12px 14px;
       border-radius: var(--radius-md);
       background: var(--bg-subtle);
@@ -202,10 +204,6 @@
       line-height: 1.6;
     }
     .syntax-box.visible { display: block; }
-    .syn-badge { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 6px; border-radius: 4px; margin-right: 4px; }
-    .syn-s { background: #DBEAFE; color: #1E40AF; }
-    .syn-v { background: #FCE7F3; color: #9D174D; }
-    .syn-c { background: #FEF3C7; color: #92400E; }
 
     .pane-right {
       display: flex;
@@ -356,7 +354,7 @@
 
     .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(28, 28, 30, 0.45); z-index: 100; place-items: center; padding: 20px; }
     .modal-backdrop.open { display: grid; }
-    .modal-card { width: 100%; max-width: 520px; background: var(--bg-surface); border-radius: var(--radius-lg); padding: 24px; box-shadow: var(--shadow-md); }
+    .modal-card { width: 100%; max-width: 540px; background: var(--bg-surface); border-radius: var(--radius-lg); padding: 24px; box-shadow: var(--shadow-md); }
     .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
     .modal-title { font-size: 16px; font-weight: 600; }
 
@@ -366,9 +364,6 @@
 
     .dropzone { border: 1.5px dashed var(--border-strong); border-radius: var(--radius-md); padding: 22px; text-align: center; background: var(--bg-page); margin-bottom: 14px; cursor: pointer; display: block; }
     .dropzone:hover { border-color: var(--accent); background: var(--accent-soft); }
-
-    .word-toast { position: fixed; bottom: 24px; left: 24px; background: var(--ink-primary); color: #FFFFFF; padding: 12px 16px; border-radius: var(--radius-md); font-size: 13px; max-width: 340px; box-shadow: var(--shadow-md); display: none; z-index: 90; }
-    .word-toast.show { display: block; }
   </style>
 </head>
 <body>
@@ -376,18 +371,19 @@
   <header class="topbar">
     <div class="brand">
       <div class="brand-mark">研</div>
-      <span class="brand-title">研途 AI 考研英语工作台</span>
+      <span class="brand-title">研途 AI 考研英语</span>
       <select class="track-select" id="trackSelect" onchange="changeTrack()">
-        <option value="en1">考研英语（一）· 学硕</option>
-        <option value="en2">考研英语（二）· 专硕</option>
+        <option value="en1">英语（一）· 学硕</option>
+        <option value="en2">英语（二）· 专硕</option>
       </select>
+      <select class="track-select" id="paperSelect" onchange="switchPaper(this.value)"></select>
     </div>
 
     <div class="topbar-controls">
       <span class="timer-pill" id="timer">用时 00:00</span>
+      <button class="btn" onclick="openJsonModal()">+ 导入真题 JSON</button>
+      <button class="btn" onclick="openKbModal()">+ 私有讲义</button>
       <button class="btn" onclick="openModelModal()" id="modelBtn">🤖 模型: 离线演示</button>
-      <button class="btn" onclick="openKbModal()">+ 导入私有讲义</button>
-      <button class="btn btn-soft" onclick="switchTab('diag')">阶段诊断</button>
     </div>
   </header>
 
@@ -396,43 +392,12 @@
       <article class="paper-card">
         <div class="paper-header">
           <div>
-            <div class="paper-tag" id="paperTag">2024 考研英语（一）· 阅读理解 Text 1（学硕长难句与推理强化）</div>
-            <h1 class="paper-title">AI Automation &amp; The Shifting Labor Market</h1>
+            <div class="paper-tag" id="paperTag"></div>
+            <h1 class="paper-title" id="paperTitle"></h1>
           </div>
           <button class="toggle-chip" id="syntaxToggleBtn" onclick="toggleSyntax()">长难句拆解：关</button>
         </div>
-
-        <div class="passage-body" id="passageBody">
-          <p class="passage-para">
-            <span class="para-num">[1]</span>
-            <span class="sentence" id="s1">For decades, technological progress was widely assumed to threaten primarily manual labor, leaving white-collar professions relatively insulated.</span>
-            <span class="sentence" id="s2">Yet recent advances in generative algorithms have <span class="vocab-word" onclick="showWord('upend', '/ʌpˈend/', 'v. 颠覆；使倒转', '【真题原句入库】')">upended</span> that comforting consensus, demonstrating that cognitive routines—from drafting legal briefs to debugging code—are just as <span class="vocab-word" onclick="showWord('susceptible', '/səˈseptəbl/', 'adj. 易受影响的', '【高频考点词】常与 to 搭配')">susceptible</span> to automation as assembly-line tasks.</span>
-          </p>
-
-          <p class="passage-para">
-            <span class="para-num">[2]</span>
-            <span class="sentence" id="s3">Despite alarmist headlines predicting mass unemployment, historical evidence suggests a more nuanced outcome.</span>
-            <span class="sentence" id="s4">When spreadsheet software emerged in the 1980s, it did not eliminate bookkeepers wholesale; instead, it <span class="vocab-word" onclick="showWord('displace', '/dɪsˈpleɪs/', 'v. 取代；迫使…离开', '【同义替换高频词】≈ replace')">displaced</span> repetitive ledger entry while expanding demand for financial analysts who could interpret complex data.</span>
-            <span class="sentence" id="s5">The real disruption, economists argue, lies not in the total disappearance of jobs, but in the rapid <span class="vocab-word" onclick="showWord('obsolescence', '/ˌɒbsəˈlesns/', 'n. 过时；淘汰', '【词根记忆】obsolescere')">obsolescence</span> of narrow skill sets.</span>
-          </p>
-          <div class="syntax-box" id="syntaxBox2">
-            <div><strong>第 [2] 段末句长难句拆解：</strong></div>
-            <div style="margin-top:4px;">
-              <span class="syn-badge syn-s">主语</span> The real disruption
-              <span class="syn-badge syn-c">插入语</span> , economists argue,
-              <span class="syn-badge syn-v">谓语</span> lies
-              <span class="syn-badge syn-c">并列表语 (not... but...)</span> not in the total disappearance of jobs, but in the rapid obsolescence of narrow skill sets.
-            </div>
-            <div style="margin-top:4px; color: var(--ink-secondary);">💡 命题点：遇到 <strong>not A, but B</strong> 结构，90% 的考点和正确选项会落在 <strong>B</strong> 上。</div>
-          </div>
-
-          <p class="passage-para" style="margin-top:18px;">
-            <span class="para-num">[3]</span>
-            <span class="sentence" id="s6">Consequently, universities face mounting pressure to rethink curricula built around static memorization.</span>
-            <span class="sentence" id="s7">Institutions that continue to train students solely for predictable, rule-based execution risk graduating cohorts whose expertise is already <span class="vocab-word" onclick="showWord('commoditize', '/kəˈmɒdətaɪz/', 'v. 使商品化；使同质化', '【外刊高频】失去独特壁垒')">commoditized</span> before they enter the workforce.</span>
-            <span class="sentence" id="s8">Conversely, cultivating cross-disciplinary judgment and problem framing—skills machines still struggle to replicate—offers a more durable safeguard.</span>
-          </p>
-        </div>
+        <div class="passage-body" id="passageBody"></div>
       </article>
     </section>
 
@@ -450,95 +415,7 @@
       <div class="status-banner" id="apiStatusBanner"></div>
 
       <div id="practicePanel">
-        <div class="q-card">
-          <div class="q-header">
-            <div class="q-title">1. According to Paragraph 1, recent advances in generative algorithms have ______.</div>
-            <span class="qtype-pill" id="qtype-1">细节题</span>
-          </div>
-          <div class="options-list" data-qid="1">
-            <div class="opt-item" onclick="selectOpt(1, 'A')"><span class="opt-letter">A</span><span>completely eliminated manual labor on assembly lines</span></div>
-            <div class="opt-item" onclick="selectOpt(1, 'B')"><span class="opt-letter">B</span><span>challenged the belief that white-collar routines are safe from automation</span></div>
-            <div class="opt-item" onclick="selectOpt(1, 'C')"><span class="opt-letter">C</span><span>made legal brief drafting harder than computer coding</span></div>
-            <div class="opt-item" onclick="selectOpt(1, 'D')"><span class="opt-letter">D</span><span>forced companies to abandon traditional consensus on hiring</span></div>
-          </div>
-          <div class="ai-analysis" id="analysis-1">
-            <div class="anchor-box">
-              <div class="anchor-header">
-                <span id="anchor-title-1">✅ 正确项 [B] 同义替换锚点</span>
-                <button class="locate-btn" id="locate-btn-1" onclick="locateSentence('s2')">定位原文</button>
-              </div>
-              <div id="anchor-text-1">原文 <em>"upended that comforting consensus"</em> ➔ 选项 <em>"challenged the belief that white-collar routines are safe"</em>。</div>
-            </div>
-            <div class="private-note-cite" id="cite-1" style="display:none;"></div>
-            <div class="distractor-list" id="distractors-1">
-              <div class="distractor-row"><span class="trap-badge">绝对化用词</span><strong>A 项：</strong>偷换为“完全消灭（completely eliminated）”。</div>
-              <div class="distractor-row"><span class="trap-badge">内容嫁接</span><strong>C 项：</strong>原文仅并列举例，未比较两者难度。</div>
-              <div class="distractor-row"><span class="trap-badge">无中生有</span><strong>D 项：</strong>原文未提及“放弃招聘共识”。</div>
-            </div>
-            <button class="btn btn-soft" id="var-btn-1" style="height:30px; font-size:12px;" onclick="generateVariant(1)">⚡ 针对错因生成「举一反三」变式题</button>
-            <div class="variant-box" id="variant-1"></div>
-          </div>
-        </div>
-
-        <div class="q-card">
-          <div class="q-header">
-            <div class="q-title">2. The example of spreadsheet software in Paragraph 2 is used to show that ______.</div>
-            <span class="qtype-pill" id="qtype-2">例证题</span>
-          </div>
-          <div class="options-list" data-qid="2">
-            <div class="opt-item" onclick="selectOpt(2, 'A')"><span class="opt-letter">A</span><span>technological tools inevitably cause widespread job losses</span></div>
-            <div class="opt-item" onclick="selectOpt(2, 'B')"><span class="opt-letter">B</span><span>bookkeepers in the 1980s resisted new financial software</span></div>
-            <div class="opt-item" onclick="selectOpt(2, 'C')"><span class="opt-letter">C</span><span>automation shifts skill demand rather than wiping out all jobs</span></div>
-            <div class="opt-item" onclick="selectOpt(2, 'D')"><span class="opt-letter">D</span><span>financial analysts rely more on manual entry than spreadsheets</span></div>
-          </div>
-          <div class="ai-analysis" id="analysis-2">
-            <div class="anchor-box">
-              <div class="anchor-header">
-                <span id="anchor-title-2">✅ 正确项 [C] 同义替换锚点</span>
-                <button class="locate-btn" id="locate-btn-2" onclick="locateSentence('s4')">定位原文</button>
-              </div>
-              <div id="anchor-text-2">例证题核心：例子本身不重要，服务于前句 <em>"nuanced outcome"</em> 及后句 <em>"not in the total disappearance of jobs, but..."</em>。</div>
-            </div>
-            <div class="private-note-cite" id="cite-2" style="display:none;"></div>
-            <div class="distractor-list" id="distractors-2">
-              <div class="distractor-row"><span class="trap-badge">正反混淆</span><strong>A 项：</strong>与原文 <em>"did not eliminate bookkeepers wholesale"</em> 相反。</div>
-              <div class="distractor-row"><span class="trap-badge">无中生有</span><strong>B 项：</strong>原文未提及记账员“抵制”软件。</div>
-              <div class="distractor-row"><span class="trap-badge">偷换概念</span><strong>D 项：</strong>把记账员被替代的部分安在了财务分析师头上。</div>
-            </div>
-            <button class="btn btn-soft" id="var-btn-2" style="height:30px; font-size:12px;" onclick="generateVariant(2)">⚡ 针对错因生成「举一反三」变式题</button>
-            <div class="variant-box" id="variant-2"></div>
-          </div>
-        </div>
-
-        <div class="q-card">
-          <div class="q-header">
-            <div class="q-title">3. Which of the following would the author most likely agree with regarding higher education?</div>
-            <span class="qtype-pill" id="qtype-3">推理/态度题</span>
-          </div>
-          <div class="options-list" data-qid="3">
-            <div class="opt-item" onclick="selectOpt(3, 'A')"><span class="opt-letter">A</span><span>Universities should prioritize rule-based training to ensure stability.</span></div>
-            <div class="opt-item" onclick="selectOpt(3, 'B')"><span class="opt-letter">B</span><span>Students need cross-disciplinary judgment to stay competitive.</span></div>
-            <div class="opt-item" onclick="selectOpt(3, 'C')"><span class="opt-letter">C</span><span>Static memorization remains the safest path to career security.</span></div>
-            <div class="opt-item" onclick="selectOpt(3, 'D')"><span class="opt-letter">D</span><span>Machines will soon replicate all forms of human problem framing.</span></div>
-          </div>
-          <div class="ai-analysis" id="analysis-3">
-            <div class="anchor-box">
-              <div class="anchor-header">
-                <span id="anchor-title-3">✅ 正确项 [B] 同义替换锚点</span>
-                <button class="locate-btn" id="locate-btn-3" onclick="locateSentence('s8')">定位原文</button>
-              </div>
-              <div id="anchor-text-3">原文 <em>"cultivating cross-disciplinary judgment... offers a more durable safeguard"</em>。</div>
-            </div>
-            <div class="private-note-cite" id="cite-3" style="display:none;"></div>
-            <div class="distractor-list" id="distractors-3">
-              <div class="distractor-row"><span class="trap-badge">正反混淆</span><strong>A / C 项：</strong>原文指出死记硬背与规则执行会导致技能快速贬值。</div>
-              <div class="distractor-row"><span class="trap-badge">正反混淆</span><strong>D 项：</strong>原文明确说机器仍很难复制问题界定能力（<em>"struggle to replicate"</em>）。</div>
-            </div>
-            <button class="btn btn-soft" id="var-btn-3" style="height:30px; font-size:12px;" onclick="generateVariant(3)">⚡ 针对错因生成「举一反三」变式题</button>
-            <div class="variant-box" id="variant-3"></div>
-          </div>
-        </div>
-
+        <div id="questionsContainer"></div>
         <button class="btn btn-primary" id="submitBtn" style="width:100%; height:44px; justify-content:center; font-size:14px;" onclick="submitAnswers()">
           交卷并启动 AI 命题人剖析
         </button>
@@ -576,6 +453,28 @@
       </div>
     </section>
   </main>
+
+  <!-- Import Exam JSON Modal -->
+  <div class="modal-backdrop" id="jsonModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title">导入外部真题 JSON 题库</div>
+        <button class="btn" style="height:28px; padding:0 10px;" onclick="closeJsonModal()">关闭</button>
+      </div>
+      <p style="font-size:13px; color:var(--ink-secondary); margin-bottom:14px;">
+        支持导入单篇真题对象或真题数组（`.json`），导入后自动存入浏览器本地存储并立即出现在顶部年份下拉框中。
+      </p>
+      <label class="dropzone">
+        <input type="file" id="jsonFileInput" accept=".json" style="display:none;" onchange="handleJsonUpload(event)" />
+        <div style="font-weight:600; font-size:14px;">点击选择真题 `.json` 文件</div>
+        <div style="font-size:12px; color:var(--ink-muted); margin-top:4px;">兼容英语（一）与英语（二）双轨格式</div>
+      </label>
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <button class="btn" onclick="downloadJsonTemplate()">下载标准 JSON 模板</button>
+        <button class="btn" style="color:var(--danger);" onclick="clearImportedPapers()">清空已导入自定义真题</button>
+      </div>
+    </div>
+  </div>
 
   <!-- Private KB Upload Modal -->
   <div class="modal-backdrop" id="kbModal">
@@ -627,7 +526,7 @@
         <input class="field-input" id="apiModel" placeholder="deepseek-chat" />
       </div>
       <div class="field-group">
-        <label class="field-label">API Key（本地 Ollama 可随便填如 ollama）</label>
+        <label class="field-label">API Key</label>
         <input class="field-input" id="apiKey" type="password" placeholder="sk-..." />
       </div>
       <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
@@ -636,51 +535,170 @@
     </div>
   </div>
 
-  <div class="word-toast" id="wordToast"></div>
-
   <script>
-    // =========================================================================
-    // 考研英语阅读命题分析核心 System Prompt（六大题型 + 12大干扰项 + 6大正确特征）
-    // =========================================================================
     const KAOYAN_SYSTEM_PROMPT = `你是一位精通中国大陆考研英语（英语一/英语二）命题规律的资深阅读教研专家。
 请严格遵循以下方法论体系剖析真题与生成变式训练：
+一、定位词优先级：1. 大写、人名、地名、时间、年代、数字（最优先）2. 专有名词/核心名词 3. 形容词/副词（态度）4. 题干副词（警惕陷阱）。
+二、六大题型：细节题、主旨题（串线法/中心句法）、例证题（例子不重要，观点在前后句，排除就事论事）、态度题（小墓碑选项 uninterested/indifferent/confused/biased/subjective 直接排除）、语义理解题（排除字面意思）、推理判断题（只能推一步，绝对不是解，中庸才是解）。
+三、错误选项 12 大特征：1.无中生有 2.正反混淆 3.答非所问 4.偷换概念 5.内容嫁接 6.扩大/缩小范围 7.绝对化用词 8.就事论事 9.字面理解 10.断章取义 11.因果倒置 12.过度推理。`;
 
-一、定位词优先级：
-1. 大写、人名、地名、时间、年代、数字（最优先，不可改写）
-2. 专有名词、核心名词；3. 形容词、副词（作者态度）；4. 题干副词（警惕陷阱）。
-看原文从作者角度出发，做题从出题人思维出发。
-
-二、六大题型精准解法：
-1. 【细节题】：区分事实类（原文一致）、观点类（区分他人与作者观点，转折后为作者）、因果类（抓 because/due to/lead to/分词/定语从句因果）、概括类。
-2. 【主旨题】：串线法（各段首末句+转折）、中心句法（首段提问回答/独句段）、中心词法；警惕范围太小（片面）或范围太大。
-3. 【例证题】：核心铁律——例子本身不重要，重要的是例子所支持的观点（90%在例子前一句，开篇例子看后文主旨）。直接排除“就事论事”选项。
-4. 【态度题】：严格使用“小墓碑选项”直接排除原则（uninterested, unconcerned, indifferent, confused, puzzled, biased, prejudice, contemptuous, subjective 一旦出现直接排除）。重点看 adj/adv、but 转折后及情态动词后。
-5. 【语义理解题】：通过反义（but/however）或同义/定义（that is）推测，直接排除“字面意思理解”干扰项。
-6. 【推理判断题】：必须有文章依据，只能往前推一步，排除绝对化，遵循“绝对不是解，中庸才是解”（may/might 常为正解）。
-
-三、错误选项 12 大特征（必须从中挑选最准确的标签）：
-1. 无中生有 2. 正反混淆 3. 答非所问 4. 偷换概念 5. 内容嫁接 6. 扩大/缩小范围
-7. 绝对化用词（only/must/never/all/最高级） 8. 就事论事 9. 字面理解 10. 断章取义 11. 因果倒置 12. 过度推理
-
-四、正确选项 6 大特征：
-同义改写、与主旨一致、语气缓和、概括性强、逻辑正确、位置对应。`;
-
-    const questionsMeta = [
-      { id: 1, q: 'According to Paragraph 1, recent advances in generative algorithms have ______.', opts: ['A. completely eliminated manual labor on assembly lines', 'B. challenged the belief that white-collar routines are safe from automation', 'C. made legal brief drafting harder than computer coding', 'D. forced companies to abandon traditional consensus on hiring'], ans: 'B' },
-      { id: 2, q: 'The example of spreadsheet software in Paragraph 2 is used to show that ______.', opts: ['A. technological tools inevitably cause widespread job losses', 'B. bookkeepers in the 1980s resisted new financial software', 'C. automation shifts skill demand rather than wiping out all jobs', 'D. financial analysts rely more on manual entry than spreadsheets'], ans: 'C' },
-      { id: 3, q: 'Which of the following would the author most likely agree with regarding higher education?', opts: ['A. Universities should prioritize rule-based training to ensure stability.', 'B. Students need cross-disciplinary judgment to stay competitive.', 'C. Static memorization remains the safest path to career security.', 'D. Machines will soon replicate all forms of human problem framing.'], ans: 'B' }
+    const builtinPapers = [
+      {
+        id: 'en1-2024-t1',
+        track: 'en1',
+        label: '2024 英语(一) Text 1',
+        tag: '2024 考研英语（一）· 阅读理解 Text 1（仿真演练）',
+        title: 'AI Automation & The Shifting Labor Market',
+        syntaxNote: '第 [2] 段末句长难句：The real disruption（主语）, economists argue（插入语）, lies（谓语）not in the total disappearance of jobs, but in the rapid obsolescence of narrow skill sets（not A, but B 并列表语，90%考点在 B）。',
+        paragraphs: [
+          { num: 1, sentences: [
+            { id: 's1', text: 'For decades, technological progress was widely assumed to threaten primarily manual labor, leaving white-collar professions relatively insulated.' },
+            { id: 's2', text: 'Yet recent advances in generative algorithms have upended that comforting consensus, demonstrating that cognitive routines—from drafting legal briefs to debugging code—are just as susceptible to automation as assembly-line tasks.' }
+          ]},
+          { num: 2, sentences: [
+            { id: 's3', text: 'Despite alarmist headlines predicting mass unemployment, historical evidence suggests a more nuanced outcome.' },
+            { id: 's4', text: 'When spreadsheet software emerged in the 1980s, it did not eliminate bookkeepers wholesale; instead, it displaced repetitive ledger entry while expanding demand for financial analysts who could interpret complex data.' },
+            { id: 's5', text: 'The real disruption, economists argue, lies not in the total disappearance of jobs, but in the rapid obsolescence of narrow skill sets.' }
+          ]},
+          { num: 3, sentences: [
+            { id: 's6', text: 'Consequently, universities face mounting pressure to rethink curricula built around static memorization.' },
+            { id: 's7', text: 'Institutions that continue to train students solely for predictable, rule-based execution risk graduating cohorts whose expertise is already commoditized before they enter the workforce.' },
+            { id: 's8', text: 'Conversely, cultivating cross-disciplinary judgment and problem framing—skills machines still struggle to replicate—offers a more durable safeguard.' }
+          ]}
+        ],
+        questions: [
+          {
+            id: 1, type: '细节题', q: '1. According to Paragraph 1, recent advances in generative algorithms have ______.',
+            opts: ['completely eliminated manual labor on assembly lines', 'challenged the belief that white-collar routines are safe from automation', 'made legal brief drafting harder than computer coding', 'forced companies to abandon traditional consensus on hiring'],
+            ans: 'B', anchorId: 's2',
+            anchorNote: '原文 "upended that comforting consensus" ➔ 选项 "challenged the belief that white-collar routines are safe"。',
+            distractors: [
+              { opt: 'A', trap: '绝对化用词', reason: '偷换为“完全消灭（completely eliminated）”。' },
+              { opt: 'C', trap: '内容嫁接', reason: '原文仅并列举例，未比较两者难度。' },
+              { opt: 'D', trap: '无中生有', reason: '原文未提及“放弃招聘共识”。' }
+            ]
+          },
+          {
+            id: 2, type: '例证题', q: '2. The example of spreadsheet software in Paragraph 2 is used to show that ______.',
+            opts: ['technological tools inevitably cause widespread job losses', 'bookkeepers in the 1980s resisted new financial software', 'automation shifts skill demand rather than wiping out all jobs', 'financial analysts rely more on manual entry than spreadsheets'],
+            ans: 'C', anchorId: 's4',
+            anchorNote: '例证题核心：例子服务于前句 "nuanced outcome" 及后句 "not in the total disappearance of jobs, but..."。',
+            distractors: [
+              { opt: 'A', trap: '正反混淆', reason: '与原文 "did not eliminate bookkeepers wholesale" 相反。' },
+              { opt: 'B', trap: '无中生有', reason: '原文未提及记账员“抵制”软件。' },
+              { opt: 'D', trap: '偷换概念', reason: '把记账员被替代的部分安在了财务分析师头上。' }
+            ]
+          },
+          {
+            id: 3, type: '推理/态度题', q: '3. Which of the following would the author most likely agree with regarding higher education?',
+            opts: ['Universities should prioritize rule-based training to ensure stability.', 'Students need cross-disciplinary judgment to stay competitive.', 'Static memorization remains the safest path to career security.', 'Machines will soon replicate all forms of human problem framing.'],
+            ans: 'B', anchorId: 's8',
+            anchorNote: '原文 "cultivating cross-disciplinary judgment... offers a more durable safeguard"。',
+            distractors: [
+              { opt: 'A', trap: '正反混淆', reason: '原文指出依赖规则执行会导致技能快速贬值。' },
+              { opt: 'C', trap: '正反混淆', reason: '原文明确批评以死记硬背为核心的课程体系。' },
+              { opt: 'D', trap: '正反混淆', reason: '原文说机器仍很难复制问题界定能力（struggle to replicate）。' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'en1-2023-t2',
+        track: 'en1',
+        label: '2023 英语(一) Text 2',
+        tag: '2023 考研英语（一）· 阅读理解 Text 2（仿真演练）',
+        title: 'Deep Reading in an Age of Algorithmic Feeds',
+        syntaxNote: '第 [2] 段长难句：What suffers most（主语从句）is not our access to information, but the sustained cognitive patience required to evaluate conflicting evidence（not A, but B 强调持续认知耐力的缺失）。',
+        paragraphs: [
+          { num: 1, sentences: [
+            { id: 's1', text: 'Critics of digital media often lament that smartphones have shortened human attention spans, yet the real shift is more structural than biological.' },
+            { id: 's2', text: 'Algorithmic feeds reward rapid skimming over deliberate reflection, training readers to hunt for emotional cues rather than logical coherence.' }
+          ]},
+          { num: 2, sentences: [
+            { id: 's3', text: 'What suffers most is not our access to information, but the sustained cognitive patience required to evaluate conflicting evidence.' },
+            { id: 's4', text: 'As a result, complex public debates are frequently reduced to binary slogans that travel faster online.' }
+          ]}
+        ],
+        questions: [
+          {
+            id: 1, type: '细节题', q: '1. According to Paragraph 1, algorithmic feeds mainly train readers to ______.',
+            opts: ['improve their biological attention spans', 'focus on emotional signals instead of logic', 'abandon smartphones for printed books', 'write more coherent arguments online'],
+            ans: 'B', anchorId: 's2',
+            anchorNote: '原文 "hunt for emotional cues rather than logical coherence" 精准对应 B 项。',
+            distractors: [
+              { opt: 'A', trap: '正反混淆', reason: '原文说的是结构性改变而非提升生理专注力。' },
+              { opt: 'C', trap: '无中生有', reason: '原文未提及放弃手机转向纸质书。' },
+              { opt: 'D', trap: '正反混淆', reason: '原文是削弱了逻辑连贯性，而非提升。' }
+            ]
+          },
+          {
+            id: 2, type: '推理判断题', q: '2. It can be inferred from Paragraph 2 that binary slogans thrive online because ______.',
+            opts: ['they reflect deep evaluation of conflicting evidence', 'people lack the patience to process complex debates', 'digital platforms block access to factual information', 'readers prefer longer academic articles'],
+            ans: 'B', anchorId: 's3',
+            anchorNote: '因果逻辑：因缺少评估复杂证据的认知耐心（s3），导致公共讨论退化为二元口号（s4）。',
+            distractors: [
+              { opt: 'A', trap: '正反混淆', reason: '二元口号恰恰是缺乏深度评估的结果。' },
+              { opt: 'C', trap: '偷换概念', reason: '原文明确说不是信息获取（access）受损。' },
+              { opt: 'D', trap: '无中生有', reason: '原文未提及读者偏好长篇学术文章。' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'en2-2024-t1',
+        track: 'en2',
+        label: '2024 英语(二) Text 1',
+        tag: '2024 考研英语（二）· 阅读理解 Text 1（专硕仿真演练）',
+        title: 'Green Supply Chains & Small Manufacturers',
+        syntaxNote: '第 [2] 段重点句：Rather than imposing rigid compliance deadlines（让步/对比），lead buyers are now co-investing in shared energy audits（核心对策）。',
+        paragraphs: [
+          { num: 1, sentences: [
+            { id: 's1', text: 'Large retail brands have pledged to cut carbon emissions across their supply chains, yet small component suppliers often lack the capital to upgrade aging machinery.' },
+            { id: 's2', text: 'When strict environmental mandates are enforced without financial support, smaller factories risk losing contracts overnight.' }
+          ]},
+          { num: 2, sentences: [
+            { id: 's3', text: 'Recognizing this bottleneck, several multinational buyers have shifted their strategy.' },
+            { id: 's4', text: 'Rather than imposing rigid compliance deadlines, lead buyers are now co-investing in shared energy audits and offering low-interest loans for equipment retrofits.' }
+          ]}
+        ],
+        questions: [
+          {
+            id: 1, type: '细节题', q: '1. Why do small suppliers struggle with strict environmental mandates?',
+            opts: ['They refuse to cooperate with large retail brands.', 'They often lack funds to modernize their equipment.', 'They prefer paying fines rather than upgrading.', 'Their contracts are already guaranteed by buyers.'],
+            ans: 'B', anchorId: 's1',
+            anchorNote: '英语二高频因果细节：原文 "lack the capital to upgrade aging machinery" 对应 B 项。',
+            distractors: [
+              { opt: 'A', trap: '无中生有', reason: '原文未说小供应商拒绝合作，而是缺乏资金。' },
+              { opt: 'C', trap: '无中生有', reason: '原文未提及交罚款。' },
+              { opt: 'D', trap: '正反混淆', reason: '原文明确说可能一夜之间失去合同（losing contracts）。' }
+            ]
+          },
+          {
+            id: 2, type: '细节题', q: '2. How are multinational buyers addressing the bottleneck mentioned in Paragraph 2?',
+            opts: ['By setting stricter compliance deadlines.', 'By terminating contracts with small factories.', 'By sharing audit costs and providing low-interest financing.', 'By moving all production back to domestic plants.'],
+            ans: 'C', anchorId: 's4',
+            anchorNote: '原文 "co-investing in shared energy audits and offering low-interest loans" 精准对应 C 项。',
+            distractors: [
+              { opt: 'A', trap: '正反混淆', reason: '原文是 Rather than imposing rigid deadlines（不再强压死期限）。' },
+              { opt: 'B', trap: '正反混淆', reason: '策略是帮扶而非直接砍单。' },
+              { opt: 'D', trap: '无中生有', reason: '原文未提及将生产迁回本土。' }
+            ]
+          }
+        ]
+      }
     ];
 
-    const userAnswers = {};
+    let allPapers = [...builtinPapers];
+    let currentPaper = null;
+    let userAnswers = {};
     let submitted = false;
     let privateKbLoaded = false;
     let privateKbName = '';
     let privateKbText = '';
-    let lastLiveAnalysis = null;
     let seconds = 0;
 
     setInterval(() => {
-      if (!submitted) {
+      if (!submitted && currentPaper) {
         seconds++;
         const m = String(Math.floor(seconds / 60)).padStart(2, '0');
         const s = String(seconds % 60).padStart(2, '0');
@@ -688,51 +706,100 @@
       }
     }, 1000);
 
-    // Restore saved model config on boot
     window.addEventListener('DOMContentLoaded', () => {
+      try {
+        const savedCustom = JSON.parse(localStorage.getItem('ky_custom_papers') || '[]');
+        if (Array.isArray(savedCustom) && savedCustom.length) {
+          allPapers = [...builtinPapers, ...savedCustom];
+        }
+      } catch (e) {}
+
       const base = localStorage.getItem('ky_api_base') || '';
       const model = localStorage.getItem('ky_api_model') || '';
       const key = localStorage.getItem('ky_api_key') || '';
       document.getElementById('apiBase').value = base;
       document.getElementById('apiModel').value = model;
       document.getElementById('apiKey').value = key;
-      if (base && model && key) {
-        document.getElementById('modelBtn').textContent = `🤖 模型: ${model}`;
-      }
+      if (base && model && key) document.getElementById('modelBtn').textContent = `🤖 ${model}`;
+
+      changeTrack();
     });
 
-    const kbNotes = {
-      1: '📖 关联私有讲义：第一段出现 Yet 转折词，转折之后必出题；“upended consensus”属于典型观点颠覆信号。',
-      2: '📖 关联私有讲义：例证题黄金法则——例子本身不重要，永远往例子前后找总结性观点句。',
-      3: '📖 关联私有讲义：态度题注意 “Conversely（相反）” 之后的作者正向建议。'
-    };
+    function changeTrack() {
+      const track = document.getElementById('trackSelect').value;
+      const list = allPapers.filter(p => p.track === track);
+      const sel = document.getElementById('paperSelect');
+      sel.innerHTML = list.map(p => `<option value="${p.id}">${p.label}</option>`).join('');
+      if (list.length) switchPaper(list[0].id);
+    }
 
-    const demoVariants = {
-      1: {
-        q: '【举一反三 · 防绝对化用词】原文：AI tools assist doctors in spotting anomalies faster than human eyes, yet final diagnosis still requires clinical empathy.',
-        opts: [
-          { k: 'A', t: 'AI has completely replaced doctors in diagnostic work.', ok: false },
-          { k: 'B', t: 'AI supports anomaly detection, though human empathy remains essential.', ok: true }
-        ],
-        exp: 'A 项犯了【绝对化用词】陷阱；B 项精准对应 yet 后的核心保留条件。'
-      },
-      2: {
-        q: '【举一反三 · 防例证正反混淆】原文：Online courses did not kill campus universities; rather, they pushed colleges to focus more on interactive seminars.',
-        opts: [
-          { k: 'A', t: 'Online courses will eventually shut down physical campuses.', ok: false },
-          { k: 'B', t: 'Digital tools reshape educational priorities instead of replacing campuses.', ok: true }
-        ],
-        exp: 'A 项犯了【正反混淆】陷阱；B 项抓住了例证背后的核心机制。'
-      },
-      3: {
-        q: '【举一反三 · 防正反混淆】原文：Focusing solely on test scores narrows curiosity, whereas project-based learning nurtures adaptability.',
-        opts: [
-          { k: 'A', t: 'Using project-based learning to foster adaptable thinking.', ok: true },
-          { k: 'B', t: 'Relying exclusively on test scores for long-term adaptability.', ok: false }
-        ],
-        exp: '抓住 whereas 对比结构，作者明确否定 solely on test scores。'
-      }
-    };
+    function switchPaper(paperId) {
+      const found = allPapers.find(p => p.id === paperId);
+      if (!found) return;
+      currentPaper = found;
+      userAnswers = {};
+      submitted = false;
+      seconds = 0;
+      document.getElementById('timer').textContent = '用时 00:00';
+      document.getElementById('apiStatusBanner').className = 'status-banner';
+
+      document.getElementById('paperTag').textContent = found.tag;
+      document.getElementById('paperTitle').textContent = found.title;
+
+      const bodyHtml = found.paragraphs.map(para => `
+        <p class="passage-para">
+          <span class="para-num">[${para.num}]</span>
+          ${para.sentences.map(s => `<span class="sentence" id="${s.id}">${s.text}</span>`).join(' ')}
+        </p>
+      `).join('') + `<div class="syntax-box" id="syntaxBox">${found.syntaxNote || '长难句拆解：点击交卷后将结合命题逻辑深入剖析。'}</div>`;
+      document.getElementById('passageBody').innerHTML = bodyHtml;
+
+      const qHtml = found.questions.map(q => `
+        <div class="q-card">
+          <div class="q-header">
+            <div class="q-title">${q.q}</div>
+            <span class="qtype-pill" id="qtype-${q.id}">${q.type || '阅读题'}</span>
+          </div>
+          <div class="options-list" data-qid="${q.id}">
+            ${q.opts.map((optText, idx) => {
+              const letter = ['A', 'B', 'C', 'D'][idx];
+              return `<div class="opt-item" onclick="selectOpt(${q.id}, '${letter}')"><span class="opt-letter">${letter}</span><span>${optText}</span></div>`;
+            }).join('')}
+          </div>
+          <div class="ai-analysis" id="analysis-${q.id}">
+            <div class="anchor-box">
+              <div class="anchor-header">
+                <span>✅ 正确项 [${q.ans}] 同义替换锚点</span>
+                <button class="locate-btn" id="locate-btn-${q.id}" onclick="locateSentence('${q.anchorId || 's1'}')">定位原文</button>
+              </div>
+              <div id="anchor-text-${q.id}">${q.anchorNote || ''}</div>
+            </div>
+            <div class="private-note-cite" id="cite-${q.id}" style="display:none;"></div>
+            <div class="distractor-list" id="distractors-${q.id}">
+              ${(q.distractors || []).map(d => `<div class="distractor-row"><span class="trap-badge">${d.trap}</span><strong>${d.opt} 项：</strong>${d.reason}</div>`).join('')}
+            </div>
+            <button class="btn btn-soft" id="var-btn-${q.id}" style="height:30px; font-size:12px;" onclick="generateVariant(${q.id})">⚡ 针对错因生成「举一反三」变式题</button>
+            <div class="variant-box" id="variant-${q.id}"></div>
+          </div>
+        </div>
+      `).join('');
+      document.getElementById('questionsContainer').innerHTML = qHtml;
+
+      const btn = document.getElementById('submitBtn');
+      btn.disabled = false;
+      btn.textContent = '交卷并启动 AI 命题人剖析';
+      btn.classList.add('btn-primary');
+      btn.classList.remove('btn-soft');
+      switchTab('practice');
+    }
+
+    function selectOpt(qid, letter) {
+      if (submitted) return;
+      userAnswers[qid] = letter;
+      document.querySelectorAll(`.options-list[data-qid="${qid}"] .opt-item`).forEach((el, idx) => {
+        el.classList.toggle('selected', ['A', 'B', 'C', 'D'][idx] === letter);
+      });
+    }
 
     function getModelConfig() {
       return {
@@ -745,13 +812,9 @@
     async function callLLM(userPrompt) {
       const cfg = getModelConfig();
       if (!cfg.base || !cfg.model || !cfg.key) return null;
-
       const resp = await fetch(`${cfg.base}/chat/completions`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${cfg.key}`
-        },
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${cfg.key}` },
         body: JSON.stringify({
           model: cfg.model,
           temperature: 0.3,
@@ -768,27 +831,6 @@
       return JSON.parse(cleaned);
     }
 
-    function getPassageText() {
-      return Array.from(document.querySelectorAll('.sentence'))
-        .map(el => `[${el.id}] ${el.innerText.trim()}`)
-        .join('\n');
-    }
-
-    function changeTrack() {
-      const v = document.getElementById('trackSelect').value;
-      document.getElementById('paperTag').textContent = v === 'en1'
-        ? '2024 考研英语（一）· 阅读理解 Text 1（学硕长难句与推理强化）'
-        : '2024 考研英语（二）· 阅读理解 Text 1（专硕商业细节与因果强化）';
-    }
-
-    function selectOpt(qid, letter) {
-      if (submitted) return;
-      userAnswers[qid] = letter;
-      document.querySelectorAll(`.options-list[data-qid="${qid}"] .opt-item`).forEach((el, idx) => {
-        el.classList.toggle('selected', ['A', 'B', 'C', 'D'][idx] === letter);
-      });
-    }
-
     function showBanner(type, text) {
       const el = document.getElementById('apiStatusBanner');
       el.className = `status-banner ${type}`;
@@ -796,103 +838,70 @@
     }
 
     async function submitAnswers() {
-      if (Object.keys(userAnswers).length < 3) {
-        alert('请先完成全部 3 道题再交卷。');
+      const total = currentPaper.questions.length;
+      if (Object.keys(userAnswers).length < total) {
+        alert(`请先完成全部 ${total} 道题再交卷。`);
         return;
       }
 
       const btn = document.getElementById('submitBtn');
       const cfg = getModelConfig();
       const hasLiveModel = !!(cfg.base && cfg.model && cfg.key);
-
-      if (hasLiveModel) {
-        btn.disabled = true;
-        btn.textContent = `🤖 正在调用 ${cfg.model} 按「六大题型 + 12 类陷阱」实时剖析...`;
-        showBanner('info', `正在通过 ${cfg.model} 进行实时命题人视角剖析...`);
-      }
-
       submitted = true;
+
       let correctCount = 0;
       const wrongTraps = [];
 
-      questionsMeta.forEach(qm => {
-        const picked = userAnswers[qm.id];
-        if (picked === qm.ans) correctCount++;
-        else wrongTraps.push(qm.id === 1 ? '绝对化用词' : qm.id === 2 ? '例证正反混淆' : '态度正反混淆');
+      currentPaper.questions.forEach(q => {
+        const picked = userAnswers[q.id];
+        if (picked === q.ans) correctCount++;
+        else wrongTraps.push((q.distractors && q.distractors[0]?.trap) || '逻辑定位偏差');
 
-        document.querySelectorAll(`.options-list[data-qid="${qm.id}"] .opt-item`).forEach((el, idx) => {
+        document.querySelectorAll(`.options-list[data-qid="${q.id}"] .opt-item`).forEach((el, idx) => {
           const l = ['A', 'B', 'C', 'D'][idx];
           el.classList.remove('selected');
-          if (l === qm.ans) el.classList.add('correct');
-          else if (l === picked && picked !== qm.ans) el.classList.add('wrong');
+          if (l === q.ans) el.classList.add('correct');
+          else if (l === picked && picked !== q.ans) el.classList.add('wrong');
         });
       });
 
       if (hasLiveModel) {
+        btn.disabled = true;
+        btn.textContent = `🤖 正在调用 ${cfg.model} 实时剖析...`;
+        showBanner('info', `正在通过 ${cfg.model} 进行实时命题人视角剖析...`);
         try {
-          const trackName = document.getElementById('trackSelect').value === 'en1' ? '考研英语（一）学硕' : '考研英语（二）专硕';
-          const prompt = `当前考试轨道：${trackName}
-原文句子（带编号）：
-${getPassageText()}
-
-题目与学生作答情况：
-${questionsMeta.map(q => `题${q.id}: ${q.q}\n选项: ${q.opts.join(' | ')}\n正确答案: ${q.ans}，学生选择: ${userAnswers[q.id]}`).join('\n\n')}
-
-${privateKbLoaded ? `学生私有讲义资料（请务必在分析中引用）：\n${privateKbText || privateKbName}` : ''}
-
-请严格输出合法 JSON（不要附加任何 Markdown 解释文字），格式如下：
-{
-  "questions": [
-    {
-      "id": 1,
-      "type": "六大题型之一（如：细节题/例证题/推理判断题/态度题/主旨题/语义理解题）",
-      "anchor_id": "最核心依据句子ID（如 s2）",
-      "anchor_note": "正确项同义改写与6大特征说明（不超过80字）",
-      "private_cite": "如提供了私有讲义，写明讲义如何指导本题；否则为空字符串",
-      "distractors": [
-        {"opt": "A", "trap": "12大错误特征之一", "reason": "一句话锐评错因"}
-      ]
-    }
-  ],
-  "primary_trap": "学生最主要的错因标签（全对则填 零失误）",
-  "next_stage_plan": ["下轮调优建议1", "下轮调优建议2"]
-}`;
+          const passageText = Array.from(document.querySelectorAll('.sentence')).map(el => `[${el.id}] ${el.innerText}`).join('\n');
+          const prompt = `当前考试：${currentPaper.tag}\n原文：\n${passageText}\n\n题目与作答：\n${currentPaper.questions.map(q => `题${q.id}: ${q.q}\n选项: ${q.opts.join(' | ')}\n答案: ${q.ans}，学生选: ${userAnswers[q.id]}`).join('\n\n')}\n${privateKbLoaded ? `私有讲义：${privateKbText || privateKbName}` : ''}\n请输出合法JSON: {"questions":[{"id":1,"type":"六大题型之一","anchor_id":"s1","anchor_note":"同义改写说明","private_cite":"","distractors":[{"opt":"A","trap":"12大特征之一","reason":"错因"}]}],"primary_trap":"主要错因","next_stage_plan":["建议1","建议2"]}`;
           const res = await callLLM(prompt);
           if (res && Array.isArray(res.questions)) {
-            lastLiveAnalysis = res;
-            renderLiveAnalysis(res, correctCount);
-            showBanner('info', `✅ 已由 ${cfg.model} 完成实时命题剖析（遵循六大题型与 12 大干扰项标准）`);
-          } else {
-            throw new Error('JSON 结构不符合预期');
-          }
+            renderLiveAnalysis(res, correctCount, total);
+            showBanner('info', `✅ 已由 ${cfg.model} 完成实时命题剖析`);
+          } else throw new Error('JSON 解析异常');
         } catch (err) {
-          showBanner('warn', `⚠️ 实时接口调用失败（${err.message}，可能是跨域或 Key 问题），已自动切换为内置标准剖析展示。`);
-          renderFallbackAnalysis(correctCount, wrongTraps);
+          showBanner('warn', `⚠️ 实时调用失败（${err.message}），已切换内置解析。`);
+          renderFallbackAnalysis(correctCount, total, wrongTraps);
         }
       } else {
-        renderFallbackAnalysis(correctCount, wrongTraps);
+        renderFallbackAnalysis(correctCount, total, wrongTraps);
       }
 
       btn.disabled = false;
-      btn.textContent = `已交卷 · 得分 ${correctCount}/3（可点击右上角查看阶段诊断）`;
+      btn.textContent = `已交卷 · 得分 ${correctCount}/${total}（点击右上角「阶段诊断」查看报告）`;
       btn.classList.remove('btn-primary');
       btn.classList.add('btn-soft');
     }
 
-    function renderLiveAnalysis(res, correctCount) {
+    function renderLiveAnalysis(res, correctCount, total) {
       res.questions.forEach(q => {
         const qid = q.id;
+        if (!document.getElementById(`analysis-${qid}`)) return;
         document.getElementById(`qtype-${qid}`).textContent = q.type || '阅读题';
         document.getElementById(`qtype-${qid}`).classList.add('visible');
         document.getElementById(`anchor-text-${qid}`).innerHTML = q.anchor_note;
-        const locBtn = document.getElementById(`locate-btn-${qid}`);
-        locBtn.onclick = () => locateSentence(q.anchor_id || 's2');
-
-        const distHtml = (q.distractors || []).map(d =>
+        document.getElementById(`locate-btn-${qid}`).onclick = () => locateSentence(q.anchor_id || 's1');
+        document.getElementById(`distractors-${qid}`).innerHTML = (q.distractors || []).map(d =>
           `<div class="distractor-row"><span class="trap-badge">${d.trap}</span><strong>${d.opt} 项：</strong>${d.reason}</div>`
         ).join('');
-        document.getElementById(`distractors-${qid}`).innerHTML = distHtml;
-
         if (q.private_cite) {
           const citeEl = document.getElementById(`cite-${qid}`);
           citeEl.style.display = 'block';
@@ -900,44 +909,32 @@ ${privateKbLoaded ? `学生私有讲义资料（请务必在分析中引用）�
         }
         document.getElementById(`analysis-${qid}`).classList.add('visible');
       });
-
-      const acc = Math.round((correctCount / 3) * 100);
-      document.getElementById('diagAcc').textContent = `${acc}%`;
-      document.getElementById('diagTime').textContent = document.getElementById('timer').textContent.replace('用时 ', '');
-      document.getElementById('diagTrap').textContent = res.primary_trap || '零失误 🎯';
-      document.getElementById('planList').innerHTML = (res.next_stage_plan || []).map(p => `<li>${p}</li>`).join('');
-      document.getElementById('sharePreview').innerHTML = `
-        <strong>📅 今日考研英语闭环打卡</strong><br>
-        ✅ 完成精研训练（正确率 ${acc}%）<br>
-        🎯 下阶段 AI 自动调优重点：${res.primary_trap || '高难长难句提速'}
-      `;
+      updateDiagUI(correctCount, total, res.primary_trap, res.next_stage_plan);
     }
 
-    function renderFallbackAnalysis(correctCount, wrongTraps) {
-      [1, 2, 3].forEach(qid => {
-        document.getElementById(`qtype-${qid}`).classList.add('visible');
-        document.getElementById(`analysis-${qid}`).classList.add('visible');
+    function renderFallbackAnalysis(correctCount, total, wrongTraps) {
+      currentPaper.questions.forEach(q => {
+        document.getElementById(`qtype-${q.id}`).classList.add('visible');
+        document.getElementById(`analysis-${q.id}`).classList.add('visible');
         if (privateKbLoaded) {
-          const citeEl = document.getElementById(`cite-${qid}`);
+          const citeEl = document.getElementById(`cite-${q.id}`);
           citeEl.style.display = 'block';
-          citeEl.textContent = kbNotes[qid];
+          citeEl.textContent = `📖 已挂载私有讲义《${privateKbName}》，配置大模型 Key 后可实时结合讲义展开对照分析。`;
         }
       });
+      const plan = correctCount === total
+        ? ['本篇核心命题逻辑已全部掌握，下轮自动提升长难句密度。']
+        : [`你在【${wrongTraps.join('、')}】出现失误，下轮已自动加权同陷阱专项真题。`];
+      updateDiagUI(correctCount, total, wrongTraps[0], plan);
+    }
 
-      const acc = Math.round((correctCount / 3) * 100);
+    function updateDiagUI(correctCount, total, primaryTrap, plans) {
+      const acc = Math.round((correctCount / total) * 100);
       document.getElementById('diagAcc').textContent = `${acc}%`;
       document.getElementById('diagTime').textContent = document.getElementById('timer').textContent.replace('用时 ', '');
-      document.getElementById('diagTrap').textContent = wrongTraps.length ? wrongTraps[0] : '零失误 🎯';
-
-      document.getElementById('planList').innerHTML = correctCount === 3
-        ? `<li><strong>掌握度评估：</strong>本篇核心命题逻辑已全部掌握。</li><li><strong>下轮动态调优：</strong>自动提升至高难社科长难句篇目，词汇纳入 FSRS 队列。</li>`
-        : `<li><strong>薄弱点锁定：</strong>你在【${wrongTraps.join('、')}】出现失误。</li><li><strong>下轮动态调优：</strong>已自动降权普通细节题，下轮优先推送 3 篇同陷阱专项真题。</li>`;
-
-      document.getElementById('sharePreview').innerHTML = `
-        <strong>📅 今日考研英语闭环打卡</strong><br>
-        ✅ 完成精研训练（正确率 ${acc}%）<br>
-        🎯 下阶段 AI 自动调优重点：${wrongTraps.length ? wrongTraps[0] : '高难长难句提速'}
-      `;
+      document.getElementById('diagTrap').textContent = primaryTrap || '零失误 🎯';
+      document.getElementById('planList').innerHTML = (plans || []).map(p => `<li>${p}</li>`).join('');
+      document.getElementById('sharePreview').innerHTML = `<strong>📅 ${currentPaper.label} 打卡战报</strong><br>✅ 正确率 ${acc}%（${correctCount}/${total}）<br>🎯 下阶段调优重点：${primaryTrap || '高难长难句提速'}`;
     }
 
     function locateSentence(id) {
@@ -950,7 +947,7 @@ ${privateKbLoaded ? `学生私有讲义资料（请务必在分析中引用）�
     }
 
     function toggleSyntax() {
-      const box = document.getElementById('syntaxBox2');
+      const box = document.getElementById('syntaxBox');
       const btn = document.getElementById('syntaxToggleBtn');
       const isVis = box.classList.toggle('visible');
       btn.classList.toggle('active', isVis);
@@ -960,35 +957,27 @@ ${privateKbLoaded ? `学生私有讲义资料（请务必在分析中引用）�
     async function generateVariant(qid) {
       const box = document.getElementById(`variant-${qid}`);
       if (box.classList.contains('visible')) { box.classList.remove('visible'); return; }
-
+      const qObj = currentPaper.questions.find(q => q.id === qid);
       const cfg = getModelConfig();
-      const hasLiveModel = !!(cfg.base && cfg.model && cfg.key);
-      let d = demoVariants[qid];
+      let d = {
+        q: '【举一反三微训练】原文：While automation replaces routine data entry, demand for analytical judgment continues to grow. 作者认为自动化带来了什么影响？',
+        opts: [
+          { k: 'A', t: 'It eliminates all analytical jobs.', ok: false },
+          { k: 'B', t: 'It shifts demand toward analytical judgment.', ok: true }
+        ],
+        exp: 'A 项犯了【绝对化用词/正反混淆】陷阱；B 项精准对应原文 While 对比后的核心结论。'
+      };
 
-      if (hasLiveModel) {
+      if (cfg.base && cfg.model && cfg.key) {
         const varBtn = document.getElementById(`var-btn-${qid}`);
         varBtn.disabled = true;
-        varBtn.textContent = '⚡ 正在实时生成同陷阱变式题...';
+        varBtn.textContent = '⚡ 正在生成同陷阱变式题...';
         try {
-          const qm = questionsMeta[qid - 1];
-          const prompt = `针对学生在考研阅读第${qid}题（${qm.q}）的考点与干扰陷阱，请新编写 1 道考研英语风格的短语境二选一“举一反三”变式微训练。
-要求严格输出合法 JSON：
-{
-  "q": "【举一反三 · 对应陷阱名称】原文：25-40词英文短句 + 中文提问",
-  "opts": [
-    {"k": "A", "t": "英文选项A", "ok": false},
-    {"k": "B", "t": "英文选项B", "ok": true}
-  ],
-  "exp": "一句话点破错误项触犯了12大错误特征中的哪一条"
-}`;
-          const res = await callLLM(prompt);
+          const res = await callLLM(`针对题目"${qObj.q}"的陷阱逻辑，新编1道25-40词英文短语境二选一变式题，输出JSON: {"q":"...","opts":[{"k":"A","t":"...","ok":false},{"k":"B","t":"...","ok":true}],"exp":"..."}`);
           if (res && res.q && Array.isArray(res.opts)) d = res;
-        } catch (err) {
-          // 失败时静默回退内置示例，保证交互不断
-        } finally {
-          varBtn.disabled = false;
-          varBtn.textContent = '⚡ 针对错因生成「举一反三」变式题';
-        }
+        } catch (e) {}
+        varBtn.disabled = false;
+        varBtn.textContent = '⚡ 针对错因生成「举一反三」变式题';
       }
 
       box.innerHTML = `
@@ -1016,10 +1005,56 @@ ${privateKbLoaded ? `学生私有讲义资料（请务必在分析中引用）�
       document.getElementById('diagPanel').classList.toggle('visible', !isPractice);
     }
 
+    function openJsonModal() { document.getElementById('jsonModal').classList.add('open'); }
+    function closeJsonModal() { document.getElementById('jsonModal').classList.remove('open'); }
     function openKbModal() { document.getElementById('kbModal').classList.add('open'); }
     function closeKbModal() { document.getElementById('kbModal').classList.remove('open'); }
     function openModelModal() { document.getElementById('modelModal').classList.add('open'); }
     function closeModelModal() { document.getElementById('modelModal').classList.remove('open'); }
+
+    function handleJsonUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const parsed = JSON.parse(String(ev.target.result));
+          const items = Array.isArray(parsed) ? parsed : [parsed];
+          if (!items.length || !items[0].paragraphs || !items[0].questions) {
+            throw new Error('JSON 缺少 paragraphs 或 questions 字段');
+          }
+          const existingCustom = JSON.parse(localStorage.getItem('ky_custom_papers') || '[]');
+          const mergedCustom = [...existingCustom, ...items];
+          localStorage.setItem('ky_custom_papers', JSON.stringify(mergedCustom));
+          allPapers = [...builtinPapers, ...mergedCustom];
+          document.getElementById('trackSelect').value = items[0].track || 'en1';
+          changeTrack();
+          switchPaper(items[0].id);
+          closeJsonModal();
+          showBanner('info', `✅ 成功导入 ${items.length} 篇真题并已存入本地题库！`);
+        } catch (err) {
+          alert(`导入失败：${err.message}`);
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function downloadJsonTemplate() {
+      const tpl = [builtinPapers[0]];
+      const blob = new Blob([JSON.stringify(tpl, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'kaoyan_paper_template.json';
+      a.click();
+    }
+
+    function clearImportedPapers() {
+      localStorage.removeItem('ky_custom_papers');
+      allPapers = [...builtinPapers];
+      changeTrack();
+      closeJsonModal();
+      showBanner('info', '已清空自定义导入的真题，恢复内置示例题库。');
+    }
 
     function applyModelPreset(val) {
       const presets = {
@@ -1040,7 +1075,7 @@ ${privateKbLoaded ? `学生私有讲义资料（请务必在分析中引用）�
       localStorage.setItem('ky_api_base', base);
       localStorage.setItem('ky_api_model', model);
       localStorage.setItem('ky_api_key', key);
-      document.getElementById('modelBtn').textContent = (base && model && key) ? `🤖 模型: ${model}` : '🤖 模型: 离线演示';
+      document.getElementById('modelBtn').textContent = (base && model && key) ? `🤖 ${model}` : '🤖 模型: 离线演示';
       closeModelModal();
     }
 
@@ -1050,21 +1085,11 @@ ${privateKbLoaded ? `学生私有讲义资料（请务必在分析中引用）�
       privateKbText = textContent || '';
       document.getElementById('kbBanner').classList.add('loaded');
       document.getElementById('kbStatusText').textContent = `✅ 已挂载私有资料：${name}`;
-      if (submitted && !lastLiveAnalysis) {
-        [1, 2, 3].forEach(qid => {
-          const citeEl = document.getElementById(`cite-${qid}`);
-          citeEl.style.display = 'block';
-          citeEl.textContent = kbNotes[qid];
-        });
-      }
       closeKbModal();
     }
 
     function loadSampleKb() {
-      applyKbLoaded(
-        '《名师阅读逻辑九步法》笔记.pdf',
-        '1. 转折词（Yet/However/Conversely）之后往往是作者核心观点；2. 例证题永远找例子前后的总结性观点句；3. 态度题遇到漠不关心或主观偏见词直接排除。'
-      );
+      applyKbLoaded('《名师阅读逻辑九步法》笔记.pdf', '1. 转折词（Yet/However/Conversely）后往往是核心观点；2. 例证题找例子前后的总结性观点句；3. 态度题遇到漠不关心或主观偏见词直接排除。');
     }
 
     function handleFileUpload(e) {
@@ -1077,15 +1102,6 @@ ${privateKbLoaded ? `学生私有讲义资料（请务必在分析中引用）�
       } else {
         applyKbLoaded(file.name, `已上传讲义文件：${file.name}`);
       }
-    }
-
-    let toastTimer;
-    function showWord(word, phonetic, def, tag) {
-      const toast = document.getElementById('wordToast');
-      toast.innerHTML = `<strong>${word}</strong> <span style="color:#D1D5DB;">${phonetic}</span><div style="margin-top:4px;">${def}</div><div style="margin-top:6px; font-size:11px; color:#93C5FD;">${tag} · 已加入记忆树</div>`;
-      toast.classList.add('show');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => toast.classList.remove('show'), 4000);
     }
   </script>
 </body>
