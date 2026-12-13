@@ -1,13 +1,14 @@
 {
   "name": "kaoyan-english-workbench",
-  "version": "0.1.0",
+  "version": "0.1.2",
+  "author": "Kaoyan English Workbench",
   "description": "面向中国大陆考研英语（英语一/英语二）的 AI 研习工作台：原卷精研、私有讲义隔离、干扰项剖析、举一反三与多模型适配",
   "main": "electron/main.js",
   "scripts": {
     "start": "electron .",
-    "build:mac": "electron-builder --mac",
-    "build:win": "electron-builder --win",
-    "build:all": "electron-builder --mac --win"
+    "build:mac": "electron-builder --mac --publish never",
+    "build:win": "electron-builder --win --publish never",
+    "build:all": "electron-builder --mac --win --publish never"
   },
   "keywords": [
     "kaoyan",
