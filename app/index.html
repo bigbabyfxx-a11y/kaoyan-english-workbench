@@ -106,11 +106,12 @@
       color: var(--ink-primary);
       transition: background 0.15s ease, border-color 0.15s ease;
     }
-    .btn:hover { background: var(--bg-subtle); border-color: var(--border-strong); }
+    .btn:hover:not(:disabled) { background: var(--bg-subtle); border-color: var(--border-strong); }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
     .btn-primary { background: var(--accent); border-color: var(--accent); color: #FFFFFF; }
-    .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
     .btn-soft { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); }
-    .btn-soft:hover { background: #DBEAFE; }
+    .btn-soft:hover:not(:disabled) { background: #DBEAFE; }
 
     .timer-pill {
       font-variant-numeric: tabular-nums;
@@ -246,12 +247,22 @@
       border-radius: var(--radius-md);
       background: var(--bg-subtle);
       border: 1px solid var(--border);
-      margin-bottom: 16px;
+      margin-bottom: 14px;
       font-size: 13px;
     }
     .kb-banner.loaded { background: var(--success-soft); border-color: var(--success-border); }
     .kb-info { color: var(--ink-secondary); }
     .kb-banner.loaded .kb-info { color: var(--success); font-weight: 500; }
+
+    .status-banner {
+      display: none;
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      font-size: 13px;
+      margin-bottom: 14px;
+    }
+    .status-banner.info { display: block; background: var(--accent-soft); border: 1px solid var(--accent-border); color: var(--accent); }
+    .status-banner.warn { display: block; background: var(--warn-soft); border: 1px solid var(--warn-border); color: var(--warn); }
 
     .q-card {
       border: 1px solid var(--border);
@@ -260,7 +271,21 @@
       margin-bottom: 16px;
       background: var(--bg-surface);
     }
-    .q-title { font-size: 15px; font-weight: 600; margin-bottom: 12px; line-height: 1.5; }
+    .q-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 12px; }
+    .q-title { font-size: 15px; font-weight: 600; line-height: 1.5; }
+    .qtype-pill {
+      display: none;
+      flex-shrink: 0;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 99px;
+      background: var(--bg-subtle);
+      color: var(--ink-secondary);
+      border: 1px solid var(--border);
+    }
+    .qtype-pill.visible { display: inline-block; }
+
     .options-list { display: flex; flex-direction: column; gap: 8px; }
 
     .opt-item {
@@ -371,13 +396,13 @@
       <article class="paper-card">
         <div class="paper-header">
           <div>
-            <div class="paper-tag" id="paperTag">2024 考研英语（一）· 阅读理解 Text 1（仿真演练）</div>
+            <div class="paper-tag" id="paperTag">2024 考研英语（一）· 阅读理解 Text 1（学硕长难句与推理强化）</div>
             <h1 class="paper-title">AI Automation &amp; The Shifting Labor Market</h1>
           </div>
           <button class="toggle-chip" id="syntaxToggleBtn" onclick="toggleSyntax()">长难句拆解：关</button>
         </div>
 
-        <div class="passage-body">
+        <div class="passage-body" id="passageBody">
           <p class="passage-para">
             <span class="para-num">[1]</span>
             <span class="sentence" id="s1">For decades, technological progress was widely assumed to threaten primarily manual labor, leaving white-collar professions relatively insulated.</span>
@@ -418,13 +443,18 @@
       </div>
 
       <div class="kb-banner" id="kbBanner">
-        <div class="kb-info" id="kbStatusText">🔒 私有资料库：未导入（仅使用公开真题规则解析）</div>
+        <div class="kb-info" id="kbStatusText">🔒 私有资料库：未导入（仅使用默认考研阅读方法论）</div>
         <button class="btn" style="height:28px; padding:0 10px; font-size:12px;" onclick="openKbModal()">导入讲义</button>
       </div>
 
+      <div class="status-banner" id="apiStatusBanner"></div>
+
       <div id="practicePanel">
         <div class="q-card">
-          <div class="q-title">1. According to Paragraph 1, recent advances in generative algorithms have ______.</div>
+          <div class="q-header">
+            <div class="q-title">1. According to Paragraph 1, recent advances in generative algorithms have ______.</div>
+            <span class="qtype-pill" id="qtype-1">细节题</span>
+          </div>
           <div class="options-list" data-qid="1">
             <div class="opt-item" onclick="selectOpt(1, 'A')"><span class="opt-letter">A</span><span>completely eliminated manual labor on assembly lines</span></div>
             <div class="opt-item" onclick="selectOpt(1, 'B')"><span class="opt-letter">B</span><span>challenged the belief that white-collar routines are safe from automation</span></div>
@@ -434,24 +464,27 @@
           <div class="ai-analysis" id="analysis-1">
             <div class="anchor-box">
               <div class="anchor-header">
-                <span>✅ 正确项 [B] 同义替换锚点</span>
-                <button class="locate-btn" onclick="locateSentence('s2')">定位原文第 1 段</button>
+                <span id="anchor-title-1">✅ 正确项 [B] 同义替换锚点</span>
+                <button class="locate-btn" id="locate-btn-1" onclick="locateSentence('s2')">定位原文</button>
               </div>
-              <div>原文 <em>"upended that comforting consensus"</em> ➔ 选项 <em>"challenged the belief that white-collar routines are safe"</em>。</div>
+              <div id="anchor-text-1">原文 <em>"upended that comforting consensus"</em> ➔ 选项 <em>"challenged the belief that white-collar routines are safe"</em>。</div>
             </div>
             <div class="private-note-cite" id="cite-1" style="display:none;"></div>
-            <div class="distractor-list">
-              <div class="distractor-row"><span class="trap-badge">过度绝对</span><strong>A 项：</strong>偷换为“完全消灭（completely eliminated）”。</div>
-              <div class="distractor-row"><span class="trap-badge">强行比较</span><strong>C 项：</strong>原文仅并列举例，未比较两者难度。</div>
+            <div class="distractor-list" id="distractors-1">
+              <div class="distractor-row"><span class="trap-badge">绝对化用词</span><strong>A 项：</strong>偷换为“完全消灭（completely eliminated）”。</div>
+              <div class="distractor-row"><span class="trap-badge">内容嫁接</span><strong>C 项：</strong>原文仅并列举例，未比较两者难度。</div>
               <div class="distractor-row"><span class="trap-badge">无中生有</span><strong>D 项：</strong>原文未提及“放弃招聘共识”。</div>
             </div>
-            <button class="btn btn-soft" style="height:30px; font-size:12px;" onclick="toggleVariant(1)">⚡ 针对错因生成「举一反三」变式题</button>
+            <button class="btn btn-soft" id="var-btn-1" style="height:30px; font-size:12px;" onclick="generateVariant(1)">⚡ 针对错因生成「举一反三」变式题</button>
             <div class="variant-box" id="variant-1"></div>
           </div>
         </div>
 
         <div class="q-card">
-          <div class="q-title">2. The example of spreadsheet software in Paragraph 2 is used to show that ______.</div>
+          <div class="q-header">
+            <div class="q-title">2. The example of spreadsheet software in Paragraph 2 is used to show that ______.</div>
+            <span class="qtype-pill" id="qtype-2">例证题</span>
+          </div>
           <div class="options-list" data-qid="2">
             <div class="opt-item" onclick="selectOpt(2, 'A')"><span class="opt-letter">A</span><span>technological tools inevitably cause widespread job losses</span></div>
             <div class="opt-item" onclick="selectOpt(2, 'B')"><span class="opt-letter">B</span><span>bookkeepers in the 1980s resisted new financial software</span></div>
@@ -461,24 +494,27 @@
           <div class="ai-analysis" id="analysis-2">
             <div class="anchor-box">
               <div class="anchor-header">
-                <span>✅ 正确项 [C] 同义替换锚点</span>
-                <button class="locate-btn" onclick="locateSentence('s4')">定位原文第 2 段</button>
+                <span id="anchor-title-2">✅ 正确项 [C] 同义替换锚点</span>
+                <button class="locate-btn" id="locate-btn-2" onclick="locateSentence('s4')">定位原文</button>
               </div>
-              <div>例证题核心：例子服务于前句 <em>"nuanced outcome"</em> 及后句 <em>"not in the total disappearance of jobs, but..."</em>。</div>
+              <div id="anchor-text-2">例证题核心：例子本身不重要，服务于前句 <em>"nuanced outcome"</em> 及后句 <em>"not in the total disappearance of jobs, but..."</em>。</div>
             </div>
             <div class="private-note-cite" id="cite-2" style="display:none;"></div>
-            <div class="distractor-list">
+            <div class="distractor-list" id="distractors-2">
               <div class="distractor-row"><span class="trap-badge">正反混淆</span><strong>A 项：</strong>与原文 <em>"did not eliminate bookkeepers wholesale"</em> 相反。</div>
               <div class="distractor-row"><span class="trap-badge">无中生有</span><strong>B 项：</strong>原文未提及记账员“抵制”软件。</div>
-              <div class="distractor-row"><span class="trap-badge">张冠李戴</span><strong>D 项：</strong>把记账员被替代的部分安在了财务分析师头上。</div>
+              <div class="distractor-row"><span class="trap-badge">偷换概念</span><strong>D 项：</strong>把记账员被替代的部分安在了财务分析师头上。</div>
             </div>
-            <button class="btn btn-soft" style="height:30px; font-size:12px;" onclick="toggleVariant(2)">⚡ 针对错因生成「举一反三」变式题</button>
+            <button class="btn btn-soft" id="var-btn-2" style="height:30px; font-size:12px;" onclick="generateVariant(2)">⚡ 针对错因生成「举一反三」变式题</button>
             <div class="variant-box" id="variant-2"></div>
           </div>
         </div>
 
         <div class="q-card">
-          <div class="q-title">3. Which of the following would the author most likely agree with regarding higher education?</div>
+          <div class="q-header">
+            <div class="q-title">3. Which of the following would the author most likely agree with regarding higher education?</div>
+            <span class="qtype-pill" id="qtype-3">推理/态度题</span>
+          </div>
           <div class="options-list" data-qid="3">
             <div class="opt-item" onclick="selectOpt(3, 'A')"><span class="opt-letter">A</span><span>Universities should prioritize rule-based training to ensure stability.</span></div>
             <div class="opt-item" onclick="selectOpt(3, 'B')"><span class="opt-letter">B</span><span>Students need cross-disciplinary judgment to stay competitive.</span></div>
@@ -488,17 +524,17 @@
           <div class="ai-analysis" id="analysis-3">
             <div class="anchor-box">
               <div class="anchor-header">
-                <span>✅ 正确项 [B] 同义替换锚点</span>
-                <button class="locate-btn" onclick="locateSentence('s8')">定位原文第 3 段</button>
+                <span id="anchor-title-3">✅ 正确项 [B] 同义替换锚点</span>
+                <button class="locate-btn" id="locate-btn-3" onclick="locateSentence('s8')">定位原文</button>
               </div>
-              <div>原文 <em>"cultivating cross-disciplinary judgment... offers a more durable safeguard"</em>。</div>
+              <div id="anchor-text-3">原文 <em>"cultivating cross-disciplinary judgment... offers a more durable safeguard"</em>。</div>
             </div>
             <div class="private-note-cite" id="cite-3" style="display:none;"></div>
-            <div class="distractor-list">
+            <div class="distractor-list" id="distractors-3">
               <div class="distractor-row"><span class="trap-badge">正反混淆</span><strong>A / C 项：</strong>原文指出死记硬背与规则执行会导致技能快速贬值。</div>
               <div class="distractor-row"><span class="trap-badge">正反混淆</span><strong>D 项：</strong>原文明确说机器仍很难复制问题界定能力（<em>"struggle to replicate"</em>）。</div>
             </div>
-            <button class="btn btn-soft" style="height:30px; font-size:12px;" onclick="toggleVariant(3)">⚡ 针对错因生成「举一反三」变式题</button>
+            <button class="btn btn-soft" id="var-btn-3" style="height:30px; font-size:12px;" onclick="generateVariant(3)">⚡ 针对错因生成「举一反三」变式题</button>
             <div class="variant-box" id="variant-3"></div>
           </div>
         </div>
@@ -534,7 +570,7 @@
         <div class="q-card" style="background: var(--bg-page);">
           <div style="font-size:14px; font-weight:600; margin-bottom:8px;">📸 小红书打卡 / 阶段战报预览</div>
           <div id="sharePreview" style="font-size:13px; color:var(--ink-secondary); line-height:1.7;">
-            完成本篇训练后，此处将自动生成你的「干扰项避坑战报」与 FSRS 记忆树新增词数。
+            完成本篇训练后，此处将自动生成你的「干扰项避坑战报」与下轮复习重点。
           </div>
         </div>
       </div>
@@ -549,12 +585,12 @@
         <button class="btn" style="height:28px; padding:0 10px;" onclick="closeKbModal()">关闭</button>
       </div>
       <p style="font-size:13px; color:var(--ink-secondary); margin-bottom:14px;">
-        仅支持考研英语资料。你导入的讲义与笔记保存在本地，不对外分发，AI 讲题时会自动联动对照。
+        仅支持考研英语资料。你导入的讲义与笔记保存在本地，不对外分发；配置大模型后，AI 将结合你的笔记实时讲题。
       </p>
       <label class="dropzone">
         <input type="file" id="fileInput" accept=".txt,.md,.pdf" style="display:none;" onchange="handleFileUpload(event)" />
         <div style="font-weight:600; font-size:14px;">点击选择本地文件 (.txt / .md / .pdf)</div>
-        <div style="font-size:12px; color:var(--ink-muted); margin-top:4px;">或使用下方内置示例讲义体验联动效果</div>
+        <div style="font-size:12px; color:var(--ink-muted); margin-top:4px;">.txt/.md 将直接读取全文注入 AI 提示词；或加载下方内置示例</div>
       </label>
       <div style="display:flex; justify-content:flex-end;">
         <button class="btn btn-primary" onclick="loadSampleKb()">一键加载示例：《名师阅读逻辑九步法》笔记</button>
@@ -570,11 +606,11 @@
         <button class="btn" style="height:28px; padding:0 10px;" onclick="closeModelModal()">关闭</button>
       </div>
       <p style="font-size:13px; color:var(--ink-secondary); margin-bottom:14px;">
-        支持接入 DeepSeek、通义千问、Gemini、OpenAI 或本地 Ollama。密钥仅保存在本地浏览器，留空则使用离线演示模式。
+        支持 DeepSeek、通义千问、Gemini、OpenAI 或本地 Ollama。密钥仅保存在本地浏览器；填写 Key 后，交卷与举一反三将实时调用大模型。
       </p>
       <div class="field-group">
         <label class="field-label">预设模板</label>
-        <select class="field-input" onchange="applyModelPreset(this.value)">
+        <select class="field-input" id="presetSelect" onchange="applyModelPreset(this.value)">
           <option value="demo">离线演示模式（无需 Key）</option>
           <option value="deepseek">DeepSeek (api.deepseek.com)</option>
           <option value="qwen">通义千问 DashScope</option>
@@ -591,7 +627,7 @@
         <input class="field-input" id="apiModel" placeholder="deepseek-chat" />
       </div>
       <div class="field-group">
-        <label class="field-label">API Key</label>
+        <label class="field-label">API Key（本地 Ollama 可随便填如 ollama）</label>
         <input class="field-input" id="apiKey" type="password" placeholder="sk-..." />
       </div>
       <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
@@ -603,10 +639,44 @@
   <div class="word-toast" id="wordToast"></div>
 
   <script>
-    const answerKey = { 1: 'B', 2: 'C', 3: 'B' };
+    // =========================================================================
+    // 考研英语阅读命题分析核心 System Prompt（六大题型 + 12大干扰项 + 6大正确特征）
+    // =========================================================================
+    const KAOYAN_SYSTEM_PROMPT = `你是一位精通中国大陆考研英语（英语一/英语二）命题规律的资深阅读教研专家。
+请严格遵循以下方法论体系剖析真题与生成变式训练：
+
+一、定位词优先级：
+1. 大写、人名、地名、时间、年代、数字（最优先，不可改写）
+2. 专有名词、核心名词；3. 形容词、副词（作者态度）；4. 题干副词（警惕陷阱）。
+看原文从作者角度出发，做题从出题人思维出发。
+
+二、六大题型精准解法：
+1. 【细节题】：区分事实类（原文一致）、观点类（区分他人与作者观点，转折后为作者）、因果类（抓 because/due to/lead to/分词/定语从句因果）、概括类。
+2. 【主旨题】：串线法（各段首末句+转折）、中心句法（首段提问回答/独句段）、中心词法；警惕范围太小（片面）或范围太大。
+3. 【例证题】：核心铁律——例子本身不重要，重要的是例子所支持的观点（90%在例子前一句，开篇例子看后文主旨）。直接排除“就事论事”选项。
+4. 【态度题】：严格使用“小墓碑选项”直接排除原则（uninterested, unconcerned, indifferent, confused, puzzled, biased, prejudice, contemptuous, subjective 一旦出现直接排除）。重点看 adj/adv、but 转折后及情态动词后。
+5. 【语义理解题】：通过反义（but/however）或同义/定义（that is）推测，直接排除“字面意思理解”干扰项。
+6. 【推理判断题】：必须有文章依据，只能往前推一步，排除绝对化，遵循“绝对不是解，中庸才是解”（may/might 常为正解）。
+
+三、错误选项 12 大特征（必须从中挑选最准确的标签）：
+1. 无中生有 2. 正反混淆 3. 答非所问 4. 偷换概念 5. 内容嫁接 6. 扩大/缩小范围
+7. 绝对化用词（only/must/never/all/最高级） 8. 就事论事 9. 字面理解 10. 断章取义 11. 因果倒置 12. 过度推理
+
+四、正确选项 6 大特征：
+同义改写、与主旨一致、语气缓和、概括性强、逻辑正确、位置对应。`;
+
+    const questionsMeta = [
+      { id: 1, q: 'According to Paragraph 1, recent advances in generative algorithms have ______.', opts: ['A. completely eliminated manual labor on assembly lines', 'B. challenged the belief that white-collar routines are safe from automation', 'C. made legal brief drafting harder than computer coding', 'D. forced companies to abandon traditional consensus on hiring'], ans: 'B' },
+      { id: 2, q: 'The example of spreadsheet software in Paragraph 2 is used to show that ______.', opts: ['A. technological tools inevitably cause widespread job losses', 'B. bookkeepers in the 1980s resisted new financial software', 'C. automation shifts skill demand rather than wiping out all jobs', 'D. financial analysts rely more on manual entry than spreadsheets'], ans: 'C' },
+      { id: 3, q: 'Which of the following would the author most likely agree with regarding higher education?', opts: ['A. Universities should prioritize rule-based training to ensure stability.', 'B. Students need cross-disciplinary judgment to stay competitive.', 'C. Static memorization remains the safest path to career security.', 'D. Machines will soon replicate all forms of human problem framing.'], ans: 'B' }
+    ];
+
     const userAnswers = {};
     let submitted = false;
     let privateKbLoaded = false;
+    let privateKbName = '';
+    let privateKbText = '';
+    let lastLiveAnalysis = null;
     let seconds = 0;
 
     setInterval(() => {
@@ -618,23 +688,36 @@
       }
     }, 1000);
 
+    // Restore saved model config on boot
+    window.addEventListener('DOMContentLoaded', () => {
+      const base = localStorage.getItem('ky_api_base') || '';
+      const model = localStorage.getItem('ky_api_model') || '';
+      const key = localStorage.getItem('ky_api_key') || '';
+      document.getElementById('apiBase').value = base;
+      document.getElementById('apiModel').value = model;
+      document.getElementById('apiKey').value = key;
+      if (base && model && key) {
+        document.getElementById('modelBtn').textContent = `🤖 模型: ${model}`;
+      }
+    });
+
     const kbNotes = {
       1: '📖 关联私有讲义：第一段出现 Yet 转折词，转折之后必出题；“upended consensus”属于典型观点颠覆信号。',
       2: '📖 关联私有讲义：例证题黄金法则——例子本身不重要，永远往例子前后找总结性观点句。',
       3: '📖 关联私有讲义：态度题注意 “Conversely（相反）” 之后的作者正向建议。'
     };
 
-    const variantData = {
+    const demoVariants = {
       1: {
-        q: '【举一反三 · 防过度绝对】原文：AI tools assist doctors in spotting anomalies faster than human eyes, yet final diagnosis still requires clinical empathy.',
+        q: '【举一反三 · 防绝对化用词】原文：AI tools assist doctors in spotting anomalies faster than human eyes, yet final diagnosis still requires clinical empathy.',
         opts: [
           { k: 'A', t: 'AI has completely replaced doctors in diagnostic work.', ok: false },
           { k: 'B', t: 'AI supports anomaly detection, though human empathy remains essential.', ok: true }
         ],
-        exp: 'A 项犯了【过度绝对】陷阱；B 项精准对应 yet 后的核心保留条件。'
+        exp: 'A 项犯了【绝对化用词】陷阱；B 项精准对应 yet 后的核心保留条件。'
       },
       2: {
-        q: '【举一反三 · 防正反混淆】原文：Online courses did not kill campus universities; rather, they pushed colleges to focus more on interactive seminars.',
+        q: '【举一反三 · 防例证正反混淆】原文：Online courses did not kill campus universities; rather, they pushed colleges to focus more on interactive seminars.',
         opts: [
           { k: 'A', t: 'Online courses will eventually shut down physical campuses.', ok: false },
           { k: 'B', t: 'Digital tools reshape educational priorities instead of replacing campuses.', ok: true }
@@ -651,6 +734,46 @@
       }
     };
 
+    function getModelConfig() {
+      return {
+        base: (localStorage.getItem('ky_api_base') || '').replace(/\/+$/, ''),
+        model: localStorage.getItem('ky_api_model') || '',
+        key: localStorage.getItem('ky_api_key') || ''
+      };
+    }
+
+    async function callLLM(userPrompt) {
+      const cfg = getModelConfig();
+      if (!cfg.base || !cfg.model || !cfg.key) return null;
+
+      const resp = await fetch(`${cfg.base}/chat/completions`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${cfg.key}`
+        },
+        body: JSON.stringify({
+          model: cfg.model,
+          temperature: 0.3,
+          messages: [
+            { role: 'system', content: KAOYAN_SYSTEM_PROMPT },
+            { role: 'user', content: userPrompt }
+          ]
+        })
+      });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const data = await resp.json();
+      const raw = data.choices?.[0]?.message?.content || '';
+      const cleaned = raw.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/i, '').trim();
+      return JSON.parse(cleaned);
+    }
+
+    function getPassageText() {
+      return Array.from(document.querySelectorAll('.sentence'))
+        .map(el => `[${el.id}] ${el.innerText.trim()}`)
+        .join('\n');
+    }
+
     function changeTrack() {
       const v = document.getElementById('trackSelect').value;
       document.getElementById('paperTag').textContent = v === 'en1'
@@ -666,28 +789,133 @@
       });
     }
 
-    function submitAnswers() {
+    function showBanner(type, text) {
+      const el = document.getElementById('apiStatusBanner');
+      el.className = `status-banner ${type}`;
+      el.textContent = text;
+    }
+
+    async function submitAnswers() {
       if (Object.keys(userAnswers).length < 3) {
         alert('请先完成全部 3 道题再交卷。');
         return;
       }
+
+      const btn = document.getElementById('submitBtn');
+      const cfg = getModelConfig();
+      const hasLiveModel = !!(cfg.base && cfg.model && cfg.key);
+
+      if (hasLiveModel) {
+        btn.disabled = true;
+        btn.textContent = `🤖 正在调用 ${cfg.model} 按「六大题型 + 12 类陷阱」实时剖析...`;
+        showBanner('info', `正在通过 ${cfg.model} 进行实时命题人视角剖析...`);
+      }
+
       submitted = true;
       let correctCount = 0;
       const wrongTraps = [];
 
-      [1, 2, 3].forEach(qid => {
-        const picked = userAnswers[qid];
-        const right = answerKey[qid];
-        if (picked === right) correctCount++;
-        else wrongTraps.push(qid === 1 ? '过度绝对' : qid === 2 ? '例证正反混淆' : '态度判断失误');
+      questionsMeta.forEach(qm => {
+        const picked = userAnswers[qm.id];
+        if (picked === qm.ans) correctCount++;
+        else wrongTraps.push(qm.id === 1 ? '绝对化用词' : qm.id === 2 ? '例证正反混淆' : '态度正反混淆');
 
-        document.querySelectorAll(`.options-list[data-qid="${qid}"] .opt-item`).forEach((el, idx) => {
+        document.querySelectorAll(`.options-list[data-qid="${qm.id}"] .opt-item`).forEach((el, idx) => {
           const l = ['A', 'B', 'C', 'D'][idx];
           el.classList.remove('selected');
-          if (l === right) el.classList.add('correct');
-          else if (l === picked && picked !== right) el.classList.add('wrong');
+          if (l === qm.ans) el.classList.add('correct');
+          else if (l === picked && picked !== qm.ans) el.classList.add('wrong');
         });
+      });
 
+      if (hasLiveModel) {
+        try {
+          const trackName = document.getElementById('trackSelect').value === 'en1' ? '考研英语（一）学硕' : '考研英语（二）专硕';
+          const prompt = `当前考试轨道：${trackName}
+原文句子（带编号）：
+${getPassageText()}
+
+题目与学生作答情况：
+${questionsMeta.map(q => `题${q.id}: ${q.q}\n选项: ${q.opts.join(' | ')}\n正确答案: ${q.ans}，学生选择: ${userAnswers[q.id]}`).join('\n\n')}
+
+${privateKbLoaded ? `学生私有讲义资料（请务必在分析中引用）：\n${privateKbText || privateKbName}` : ''}
+
+请严格输出合法 JSON（不要附加任何 Markdown 解释文字），格式如下：
+{
+  "questions": [
+    {
+      "id": 1,
+      "type": "六大题型之一（如：细节题/例证题/推理判断题/态度题/主旨题/语义理解题）",
+      "anchor_id": "最核心依据句子ID（如 s2）",
+      "anchor_note": "正确项同义改写与6大特征说明（不超过80字）",
+      "private_cite": "如提供了私有讲义，写明讲义如何指导本题；否则为空字符串",
+      "distractors": [
+        {"opt": "A", "trap": "12大错误特征之一", "reason": "一句话锐评错因"}
+      ]
+    }
+  ],
+  "primary_trap": "学生最主要的错因标签（全对则填 零失误）",
+  "next_stage_plan": ["下轮调优建议1", "下轮调优建议2"]
+}`;
+          const res = await callLLM(prompt);
+          if (res && Array.isArray(res.questions)) {
+            lastLiveAnalysis = res;
+            renderLiveAnalysis(res, correctCount);
+            showBanner('info', `✅ 已由 ${cfg.model} 完成实时命题剖析（遵循六大题型与 12 大干扰项标准）`);
+          } else {
+            throw new Error('JSON 结构不符合预期');
+          }
+        } catch (err) {
+          showBanner('warn', `⚠️ 实时接口调用失败（${err.message}，可能是跨域或 Key 问题），已自动切换为内置标准剖析展示。`);
+          renderFallbackAnalysis(correctCount, wrongTraps);
+        }
+      } else {
+        renderFallbackAnalysis(correctCount, wrongTraps);
+      }
+
+      btn.disabled = false;
+      btn.textContent = `已交卷 · 得分 ${correctCount}/3（可点击右上角查看阶段诊断）`;
+      btn.classList.remove('btn-primary');
+      btn.classList.add('btn-soft');
+    }
+
+    function renderLiveAnalysis(res, correctCount) {
+      res.questions.forEach(q => {
+        const qid = q.id;
+        document.getElementById(`qtype-${qid}`).textContent = q.type || '阅读题';
+        document.getElementById(`qtype-${qid}`).classList.add('visible');
+        document.getElementById(`anchor-text-${qid}`).innerHTML = q.anchor_note;
+        const locBtn = document.getElementById(`locate-btn-${qid}`);
+        locBtn.onclick = () => locateSentence(q.anchor_id || 's2');
+
+        const distHtml = (q.distractors || []).map(d =>
+          `<div class="distractor-row"><span class="trap-badge">${d.trap}</span><strong>${d.opt} 项：</strong>${d.reason}</div>`
+        ).join('');
+        document.getElementById(`distractors-${qid}`).innerHTML = distHtml;
+
+        if (q.private_cite) {
+          const citeEl = document.getElementById(`cite-${qid}`);
+          citeEl.style.display = 'block';
+          citeEl.textContent = `📖 关联私有讲义：${q.private_cite}`;
+        }
+        document.getElementById(`analysis-${qid}`).classList.add('visible');
+      });
+
+      const acc = Math.round((correctCount / 3) * 100);
+      document.getElementById('diagAcc').textContent = `${acc}%`;
+      document.getElementById('diagTime').textContent = document.getElementById('timer').textContent.replace('用时 ', '');
+      document.getElementById('diagTrap').textContent = res.primary_trap || '零失误 🎯';
+      document.getElementById('planList').innerHTML = (res.next_stage_plan || []).map(p => `<li>${p}</li>`).join('');
+      document.getElementById('sharePreview').innerHTML = `
+        <strong>📅 今日考研英语闭环打卡</strong><br>
+        ✅ 完成精研训练（正确率 ${acc}%）<br>
+        🎯 下阶段 AI 自动调优重点：${res.primary_trap || '高难长难句提速'}
+      `;
+    }
+
+    function renderFallbackAnalysis(correctCount, wrongTraps) {
+      [1, 2, 3].forEach(qid => {
+        document.getElementById(`qtype-${qid}`).classList.add('visible');
         document.getElementById(`analysis-${qid}`).classList.add('visible');
         if (privateKbLoaded) {
           const citeEl = document.getElementById(`cite-${qid}`);
@@ -696,18 +924,12 @@
         }
       });
 
-      const btn = document.getElementById('submitBtn');
-      btn.textContent = `已交卷 · 得分 ${correctCount}/3（可点击右上角查看阶段诊断）`;
-      btn.classList.remove('btn-primary');
-      btn.classList.add('btn-soft');
-
       const acc = Math.round((correctCount / 3) * 100);
       document.getElementById('diagAcc').textContent = `${acc}%`;
       document.getElementById('diagTime').textContent = document.getElementById('timer').textContent.replace('用时 ', '');
       document.getElementById('diagTrap').textContent = wrongTraps.length ? wrongTraps[0] : '零失误 🎯';
 
-      const planList = document.getElementById('planList');
-      planList.innerHTML = correctCount === 3
+      document.getElementById('planList').innerHTML = correctCount === 3
         ? `<li><strong>掌握度评估：</strong>本篇核心命题逻辑已全部掌握。</li><li><strong>下轮动态调优：</strong>自动提升至高难社科长难句篇目，词汇纳入 FSRS 队列。</li>`
         : `<li><strong>薄弱点锁定：</strong>你在【${wrongTraps.join('、')}】出现失误。</li><li><strong>下轮动态调优：</strong>已自动降权普通细节题，下轮优先推送 3 篇同陷阱专项真题。</li>`;
 
@@ -735,14 +957,44 @@
       btn.textContent = isVis ? '长难句拆解：开' : '长难句拆解：关';
     }
 
-    function toggleVariant(qid) {
+    async function generateVariant(qid) {
       const box = document.getElementById(`variant-${qid}`);
       if (box.classList.contains('visible')) { box.classList.remove('visible'); return; }
-      const d = variantData[qid];
+
+      const cfg = getModelConfig();
+      const hasLiveModel = !!(cfg.base && cfg.model && cfg.key);
+      let d = demoVariants[qid];
+
+      if (hasLiveModel) {
+        const varBtn = document.getElementById(`var-btn-${qid}`);
+        varBtn.disabled = true;
+        varBtn.textContent = '⚡ 正在实时生成同陷阱变式题...';
+        try {
+          const qm = questionsMeta[qid - 1];
+          const prompt = `针对学生在考研阅读第${qid}题（${qm.q}）的考点与干扰陷阱，请新编写 1 道考研英语风格的短语境二选一“举一反三”变式微训练。
+要求严格输出合法 JSON：
+{
+  "q": "【举一反三 · 对应陷阱名称】原文：25-40词英文短句 + 中文提问",
+  "opts": [
+    {"k": "A", "t": "英文选项A", "ok": false},
+    {"k": "B", "t": "英文选项B", "ok": true}
+  ],
+  "exp": "一句话点破错误项触犯了12大错误特征中的哪一条"
+}`;
+          const res = await callLLM(prompt);
+          if (res && res.q && Array.isArray(res.opts)) d = res;
+        } catch (err) {
+          // 失败时静默回退内置示例，保证交互不断
+        } finally {
+          varBtn.disabled = false;
+          varBtn.textContent = '⚡ 针对错因生成「举一反三」变式题';
+        }
+      }
+
       box.innerHTML = `
         <div style="font-size:13px; font-weight:600; margin-bottom:8px; color:var(--accent);">${d.q}</div>
         <div style="display:flex; flex-direction:column; gap:6px;">
-          ${d.opts.map(o => `<button class="btn" style="height:auto; padding:8px 12px; text-align:left; white-space:normal;" onclick="checkVariant(this, ${o.ok}, '${d.exp}')"><strong>${o.k}.</strong>&nbsp;${o.t}</button>`).join('')}
+          ${d.opts.map(o => `<button class="btn" style="height:auto; padding:8px 12px; text-align:left; white-space:normal;" onclick="checkVariant(this, ${o.ok}, '${String(d.exp).replace(/'/g, "\\'")}')"><strong>${o.k}.</strong>&nbsp;${o.t}</button>`).join('')}
         </div>
         <div class="variant-feedback" style="margin-top:8px; font-size:12px; display:none;"></div>
       `;
@@ -774,7 +1026,7 @@
         demo: { base: '', model: '' },
         deepseek: { base: 'https://api.deepseek.com/v1', model: 'deepseek-chat' },
         qwen: { base: 'https://dashscope.aliyuncs.com/compatible-mode/v1', model: 'qwen-plus' },
-        gemini: { base: 'https://generativelanguage.googleapis.com/v1beta/openai/', model: 'gemini-2.5-flash' },
+        gemini: { base: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-2.5-flash' },
         ollama: { base: 'http://localhost:11434/v1', model: 'qwen2.5:7b' }
       };
       document.getElementById('apiBase').value = presets[val].base;
@@ -783,18 +1035,22 @@
 
     function saveModelConfig() {
       const model = document.getElementById('apiModel').value.trim();
-      localStorage.setItem('ky_api_base', document.getElementById('apiBase').value.trim());
+      const base = document.getElementById('apiBase').value.trim();
+      const key = document.getElementById('apiKey').value.trim();
+      localStorage.setItem('ky_api_base', base);
       localStorage.setItem('ky_api_model', model);
-      localStorage.setItem('ky_api_key', document.getElementById('apiKey').value.trim());
-      document.getElementById('modelBtn').textContent = model ? `🤖 模型: ${model}` : '🤖 模型: 离线演示';
+      localStorage.setItem('ky_api_key', key);
+      document.getElementById('modelBtn').textContent = (base && model && key) ? `🤖 模型: ${model}` : '🤖 模型: 离线演示';
       closeModelModal();
     }
 
-    function applyKbLoaded(name) {
+    function applyKbLoaded(name, textContent) {
       privateKbLoaded = true;
+      privateKbName = name;
+      privateKbText = textContent || '';
       document.getElementById('kbBanner').classList.add('loaded');
       document.getElementById('kbStatusText').textContent = `✅ 已挂载私有资料：${name}`;
-      if (submitted) {
+      if (submitted && !lastLiveAnalysis) {
         [1, 2, 3].forEach(qid => {
           const citeEl = document.getElementById(`cite-${qid}`);
           citeEl.style.display = 'block';
@@ -803,8 +1059,25 @@
       }
       closeKbModal();
     }
-    function loadSampleKb() { applyKbLoaded('《名师阅读逻辑九步法》笔记.pdf'); }
-    function handleFileUpload(e) { if (e.target.files[0]) applyKbLoaded(e.target.files[0].name); }
+
+    function loadSampleKb() {
+      applyKbLoaded(
+        '《名师阅读逻辑九步法》笔记.pdf',
+        '1. 转折词（Yet/However/Conversely）之后往往是作者核心观点；2. 例证题永远找例子前后的总结性观点句；3. 态度题遇到漠不关心或主观偏见词直接排除。'
+      );
+    }
+
+    function handleFileUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      if (file.name.endsWith('.txt') || file.name.endsWith('.md')) {
+        const reader = new FileReader();
+        reader.onload = ev => applyKbLoaded(file.name, String(ev.target.result).slice(0, 4000));
+        reader.readAsText(file);
+      } else {
+        applyKbLoaded(file.name, `已上传讲义文件：${file.name}`);
+      }
+    }
 
     let toastTimer;
     function showWord(word, phonetic, def, tag) {
