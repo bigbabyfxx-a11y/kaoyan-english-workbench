@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>研途 AI 考研英语工作台</title>
+  <style>
+    :root {
+      --bg-page: #F7F6F2;
+      --bg-surface: #FFFFFF;
+      --bg-subtle: #F1EFE9;
+      --border: #E4E1D8;
+      --border-strong: #CCC8BC;
+      --ink-primary: #1C1C1E;
+      --ink-secondary: #58585E;
+      --ink-muted: #76767D;
+      --accent: #1D4ED8;
+      --accent-hover: #1E40AF;
+      --accent-soft: #EFF6FF;
+      --accent-border: #BFDBFE;
+      --success: #15803D;
+      --success-soft: #F0FDF4;
+      --success-border: #BBF7D0;
+      --danger: #B91C1C;
+      --danger-soft: #FEF2F2;
+      --danger-border: #FECACA;
+      --warn: #92400E;
+      --warn-soft: #FFFBEB;
+      --warn-border: #FDE68A;
+      --highlight-bg: #FEF08A;
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 6px;
+      --shadow-sm: 0 1px 2px rgba(28, 28, 30, 0.04);
+      --shadow-md: 0 6px 20px rgba(28, 28, 30, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg-page);
+      color: var(--ink-primary);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .topbar {
+      height: 58px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+      gap: 12px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; }
+
+    .brand-mark {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #FFFFFF;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .brand-title { font-size: 15px; font-weight: 600; }
+
+    .track-select {
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 99px;
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--ink-primary);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .topbar-controls { display: flex; align-items: center; gap: 8px; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 34px;
+      padding: 0 12px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      color: var(--ink-primary);
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .btn:hover { background: var(--bg-subtle); border-color: var(--border-strong); }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #FFFFFF; }
+    .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+    .btn-soft { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); }
+    .btn-soft:hover { background: #DBEAFE; }
+
+    .timer-pill {
+      font-variant-numeric: tabular-nums;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      background: var(--bg-subtle);
+      padding: 5px 12px;
+      border-radius: 99px;
+    }
+
+    .workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1.08fr 0.92fr;
+      overflow: hidden;
+    }
+
+    @media (max-width: 960px) {
+      body { height: auto; overflow: auto; }
+      .workspace { grid-template-columns: 1fr; overflow: visible; }
+    }
+
+    .pane-left {
+      padding: 24px 32px 48px;
+      overflow-y: auto;
+      border-right: 1px solid var(--border);
+      background: var(--bg-page);
+    }
+
+    .paper-card {
+      max-width: 680px;
+      margin: 0 auto;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 32px 36px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .paper-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      padding-bottom: 18px;
+      margin-bottom: 22px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .paper-tag { font-size: 12px; font-weight: 600; color: var(--accent); margin-bottom: 4px; }
+    .paper-title { font-size: 18px; font-weight: 600; }
+
+    .toggle-chip {
+      padding: 6px 12px;
+      border-radius: 99px;
+      font-size: 12px;
+      font-weight: 500;
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--ink-secondary);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .toggle-chip.active { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); }
+
+    .passage-body {
+      font-family: Georgia, "Times New Roman", "Songti SC", serif;
+      font-size: 17px;
+      line-height: 1.85;
+    }
+    .passage-para { margin-bottom: 18px; }
+    .para-num { font-family: -apple-system, sans-serif; font-size: 11px; font-weight: 600; color: var(--ink-muted); margin-right: 6px; }
+    .sentence { transition: background 0.25s ease; border-radius: 4px; padding: 1px 2px; }
+    .sentence.highlighted { background: var(--highlight-bg); box-shadow: 0 0 0 2px var(--highlight-bg); }
+    .vocab-word { border-bottom: 1.5px dashed var(--accent); cursor: pointer; padding-bottom: 1px; }
+    .vocab-word:hover { background: var(--accent-soft); }
+
+    .syntax-box {
+      display: none;
+      margin-top: 10px;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      font-family: -apple-system, sans-serif;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+    .syntax-box.visible { display: block; }
+    .syn-badge { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 6px; border-radius: 4px; margin-right: 4px; }
+    .syn-s { background: #DBEAFE; color: #1E40AF; }
+    .syn-v { background: #FCE7F3; color: #9D174D; }
+    .syn-c { background: #FEF3C7; color: #92400E; }
+
+    .pane-right {
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-surface);
+      overflow-y: auto;
+      padding: 20px 24px 48px;
+    }
+
+    .workbench-tabs {
+      display: flex;
+      gap: 6px;
+      padding: 4px;
+      background: var(--bg-subtle);
+      border-radius: var(--radius-md);
+      margin-bottom: 14px;
+      flex-shrink: 0;
+    }
+
+    .tab-btn {
+      flex: 1;
+      height: 34px;
+      border: none;
+      background: transparent;
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      cursor: pointer;
+    }
+    .tab-btn.active { background: var(--bg-surface); color: var(--ink-primary); box-shadow: var(--shadow-sm); }
+
+    .kb-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      margin-bottom: 16px;
+      font-size: 13px;
+    }
+    .kb-banner.loaded { background: var(--success-soft); border-color: var(--success-border); }
+    .kb-info { color: var(--ink-secondary); }
+    .kb-banner.loaded .kb-info { color: var(--success); font-weight: 500; }
+
+    .q-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+      margin-bottom: 16px;
+      background: var(--bg-surface);
+    }
+    .q-title { font-size: 15px; font-weight: 600; margin-bottom: 12px; line-height: 1.5; }
+    .options-list { display: flex; flex-direction: column; gap: 8px; }
+
+    .opt-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      font-size: 14px;
+      background: var(--bg-surface);
+    }
+    .opt-item:hover { border-color: var(--accent); background: var(--accent-soft); }
+    .opt-item.selected { border-color: var(--accent); background: var(--accent-soft); font-weight: 500; }
+    .opt-item.correct { border-color: var(--success); background: var(--success-soft); }
+    .opt-item.wrong { border-color: var(--danger); background: var(--danger-soft); }
+
+    .opt-letter {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      background: var(--bg-subtle);
+      color: var(--ink-secondary);
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+    .opt-item.selected .opt-letter { background: var(--accent); color: #FFFFFF; }
+    .opt-item.correct .opt-letter { background: var(--success); color: #FFFFFF; }
+    .opt-item.wrong .opt-letter { background: var(--danger); color: #FFFFFF; }
+
+    .ai-analysis { display: none; margin-top: 16px; padding-top: 16px; border-top: 1px dashed var(--border-strong); }
+    .ai-analysis.visible { display: block; }
+
+    .anchor-box {
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      font-size: 13px;
+    }
+    .anchor-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-weight: 600; color: var(--accent); }
+    .locate-btn { font-size: 12px; font-weight: 600; color: var(--accent); background: #FFFFFF; border: 1px solid var(--accent-border); padding: 3px 10px; border-radius: 99px; cursor: pointer; }
+    .locate-btn:hover { background: var(--accent); color: #FFFFFF; }
+
+    .distractor-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+    .distractor-row { font-size: 13px; padding: 8px 12px; border-radius: var(--radius-sm); background: var(--bg-subtle); }
+    .trap-badge { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 4px; background: var(--danger-soft); color: var(--danger); border: 1px solid var(--danger-border); margin-right: 6px; }
+    .private-note-cite { background: var(--warn-soft); border: 1px solid var(--warn-border); border-radius: var(--radius-md); padding: 10px 12px; font-size: 13px; color: var(--warn); margin-bottom: 12px; }
+
+    .variant-box { display: none; margin-top: 12px; padding: 14px; border-radius: var(--radius-md); background: #FAFAFA; border: 1px solid var(--accent-border); }
+    .variant-box.visible { display: block; }
+
+    .diag-panel { display: none; }
+    .diag-panel.visible { display: block; }
+    .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+    .stat-card { padding: 14px; border-radius: var(--radius-md); border: 1px solid var(--border); background: var(--bg-page); }
+    .stat-label { font-size: 12px; color: var(--ink-secondary); margin-bottom: 4px; }
+    .stat-val { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .plan-card { border: 1px solid var(--accent-border); background: var(--accent-soft); border-radius: var(--radius-lg); padding: 16px 18px; margin-bottom: 16px; }
+    .plan-card h4 { font-size: 14px; color: var(--accent); margin-bottom: 8px; }
+    .plan-card ul { padding-left: 18px; font-size: 13px; }
+    .plan-card li { margin-bottom: 6px; }
+
+    .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(28, 28, 30, 0.45); z-index: 100; place-items: center; padding: 20px; }
+    .modal-backdrop.open { display: grid; }
+    .modal-card { width: 100%; max-width: 520px; background: var(--bg-surface); border-radius: var(--radius-lg); padding: 24px; box-shadow: var(--shadow-md); }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .modal-title { font-size: 16px; font-weight: 600; }
+
+    .field-group { margin-bottom: 12px; }
+    .field-label { display: block; font-size: 12px; font-weight: 600; color: var(--ink-secondary); margin-bottom: 4px; }
+    .field-input { width: 100%; height: 36px; padding: 0 10px; border-radius: var(--radius-sm); border: 1px solid var(--border); font-size: 13px; }
+
+    .dropzone { border: 1.5px dashed var(--border-strong); border-radius: var(--radius-md); padding: 22px; text-align: center; background: var(--bg-page); margin-bottom: 14px; cursor: pointer; display: block; }
+    .dropzone:hover { border-color: var(--accent); background: var(--accent-soft); }
+
+    .word-toast { position: fixed; bottom: 24px; left: 24px; background: var(--ink-primary); color: #FFFFFF; padding: 12px 16px; border-radius: var(--radius-md); font-size: 13px; max-width: 340px; box-shadow: var(--shadow-md); display: none; z-index: 90; }
+    .word-toast.show { display: block; }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">研</div>
+      <span class="brand-title">研途 AI 考研英语工作台</span>
+      <select class="track-select" id="trackSelect" onchange="changeTrack()">
+        <option value="en1">考研英语（一）· 学硕</option>
+        <option value="en2">考研英语（二）· 专硕</option>
+      </select>
+    </div>
+
+    <div class="topbar-controls">
+      <span class="timer-pill" id="timer">用时 00:00</span>
+      <button class="btn" onclick="openModelModal()" id="modelBtn">🤖 模型: 离线演示</button>
+      <button class="btn" onclick="openKbModal()">+ 导入私有讲义</button>
+      <button class="btn btn-soft" onclick="switchTab('diag')">阶段诊断</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="pane-left">
+      <article class="paper-card">
+        <div class="paper-header">
+          <div>
+            <div class="paper-tag" id="paperTag">2024 考研英语（一）· 阅读理解 Text 1（仿真演练）</div>
+            <h1 class="paper-title">AI Automation &amp; The Shifting Labor Market</h1>
+          </div>
+          <button class="toggle-chip" id="syntaxToggleBtn" onclick="toggleSyntax()">长难句拆解：关</button>
+        </div>
+
+        <div class="passage-body">
+          <p class="passage-para">
+            <span class="para-num">[1]</span>
+            <span class="sentence" id="s1">For decades, technological progress was widely assumed to threaten primarily manual labor, leaving white-collar professions relatively insulated.</span>
+            <span class="sentence" id="s2">Yet recent advances in generative algorithms have <span class="vocab-word" onclick="showWord('upend', '/ʌpˈend/', 'v. 颠覆；使倒转', '【真题原句入库】')">upended</span> that comforting consensus, demonstrating that cognitive routines—from drafting legal briefs to debugging code—are just as <span class="vocab-word" onclick="showWord('susceptible', '/səˈseptəbl/', 'adj. 易受影响的', '【高频考点词】常与 to 搭配')">susceptible</span> to automation as assembly-line tasks.</span>
+          </p>
+
+          <p class="passage-para">
+            <span class="para-num">[2]</span>
+            <span class="sentence" id="s3">Despite alarmist headlines predicting mass unemployment, historical evidence suggests a more nuanced outcome.</span>
+            <span class="sentence" id="s4">When spreadsheet software emerged in the 1980s, it did not eliminate bookkeepers wholesale; instead, it <span class="vocab-word" onclick="showWord('displace', '/dɪsˈpleɪs/', 'v. 取代；迫使…离开', '【同义替换高频词】≈ replace')">displaced</span> repetitive ledger entry while expanding demand for financial analysts who could interpret complex data.</span>
+            <span class="sentence" id="s5">The real disruption, economists argue, lies not in the total disappearance of jobs, but in the rapid <span class="vocab-word" onclick="showWord('obsolescence', '/ˌɒbsəˈlesns/', 'n. 过时；淘汰', '【词根记忆】obsolescere')">obsolescence</span> of narrow skill sets.</span>
+          </p>
+          <div class="syntax-box" id="syntaxBox2">
+            <div><strong>第 [2] 段末句长难句拆解：</strong></div>
+            <div style="margin-top:4px;">
+              <span class="syn-badge syn-s">主语</span> The real disruption
+              <span class="syn-badge syn-c">插入语</span> , economists argue,
+              <span class="syn-badge syn-v">谓语</span> lies
+              <span class="syn-badge syn-c">并列表语 (not... but...)</span> not in the total disappearance of jobs, but in the rapid obsolescence of narrow skill sets.
+            </div>
+            <div style="margin-top:4px; color: var(--ink-secondary);">💡 命题点：遇到 <strong>not A, but B</strong> 结构，90% 的考点和正确选项会落在 <strong>B</strong> 上。</div>
+          </div>
+
+          <p class="passage-para" style="margin-top:18px;">
+            <span class="para-num">[3]</span>
+            <span class="sentence" id="s6">Consequently, universities face mounting pressure to rethink curricula built around static memorization.</span>
+            <span class="sentence" id="s7">Institutions that continue to train students solely for predictable, rule-based execution risk graduating cohorts whose expertise is already <span class="vocab-word" onclick="showWord('commoditize', '/kəˈmɒdətaɪz/', 'v. 使商品化；使同质化', '【外刊高频】失去独特壁垒')">commoditized</span> before they enter the workforce.</span>
+            <span class="sentence" id="s8">Conversely, cultivating cross-disciplinary judgment and problem framing—skills machines still struggle to replicate—offers a more durable safeguard.</span>
+          </p>
+        </div>
+      </article>
+    </section>
+
+    <section class="pane-right">
+      <div class="workbench-tabs">
+        <button class="tab-btn active" id="tabPractice" onclick="switchTab('practice')">做题与命题剖析</button>
+        <button class="tab-btn" id="tabDiag" onclick="switchTab('diag')">阶段诊断与下轮调优</button>
+      </div>
+
+      <div class="kb-banner" id="kbBanner">
+        <div class="kb-info" id="kbStatusText">🔒 私有资料库：未导入（仅使用公开真题规则解析）</div>
+        <button class="btn" style="height:28px; padding:0 10px; font-size:12px;" onclick="openKbModal()">导入讲义</button>
+      </div>
+
+      <div id="practicePanel">
+        <div class="q-card">
+          <div class="q-title">1. According to Paragraph 1, recent advances in generative algorithms have ______.</div>
+          <div class="options-list" data-qid="1">
+            <div class="opt-item" onclick="selectOpt(1, 'A')"><span class="opt-letter">A</span><span>completely eliminated manual labor on assembly lines</span></div>
+            <div class="opt-item" onclick="selectOpt(1, 'B')"><span class="opt-letter">B</span><span>challenged the belief that white-collar routines are safe from automation</span></div>
+            <div class="opt-item" onclick="selectOpt(1, 'C')"><span class="opt-letter">C</span><span>made legal brief drafting harder than computer coding</span></div>
+            <div class="opt-item" onclick="selectOpt(1, 'D')"><span class="opt-letter">D</span><span>forced companies to abandon traditional consensus on hiring</span></div>
+          </div>
+          <div class="ai-analysis" id="analysis-1">
+            <div class="anchor-box">
+              <div class="anchor-header">
+                <span>✅ 正确项 [B] 同义替换锚点</span>
+                <button class="locate-btn" onclick="locateSentence('s2')">定位原文第 1 段</button>
+              </div>
+              <div>原文 <em>"upended that comforting consensus"</em> ➔ 选项 <em>"challenged the belief that white-collar routines are safe"</em>。</div>
+            </div>
+            <div class="private-note-cite" id="cite-1" style="display:none;"></div>
+            <div class="distractor-list">
+              <div class="distractor-row"><span class="trap-badge">过度绝对</span><strong>A 项：</strong>偷换为“完全消灭（completely eliminated）”。</div>
+              <div class="distractor-row"><span class="trap-badge">强行比较</span><strong>C 项：</strong>原文仅并列举例，未比较两者难度。</div>
+              <div class="distractor-row"><span class="trap-badge">无中生有</span><strong>D 项：</strong>原文未提及“放弃招聘共识”。</div>
+            </div>
+            <button class="btn btn-soft" style="height:30px; font-size:12px;" onclick="toggleVariant(1)">⚡ 针对错因生成「举一反三」变式题</button>
+            <div class="variant-box" id="variant-1"></div>
+          </div>
+        </div>
+
+        <div class="q-card">
+          <div class="q-title">2. The example of spreadsheet software in Paragraph 2 is used to show that ______.</div>
+          <div class="options-list" data-qid="2">
+            <div class="opt-item" onclick="selectOpt(2, 'A')"><span class="opt-letter">A</span><span>technological tools inevitably cause widespread job losses</span></div>
+            <div class="opt-item" onclick="selectOpt(2, 'B')"><span class="opt-letter">B</span><span>bookkeepers in the 1980s resisted new financial software</span></div>
+            <div class="opt-item" onclick="selectOpt(2, 'C')"><span class="opt-letter">C</span><span>automation shifts skill demand rather than wiping out all jobs</span></div>
+            <div class="opt-item" onclick="selectOpt(2, 'D')"><span class="opt-letter">D</span><span>financial analysts rely more on manual entry than spreadsheets</span></div>
+          </div>
+          <div class="ai-analysis" id="analysis-2">
+            <div class="anchor-box">
+              <div class="anchor-header">
+                <span>✅ 正确项 [C] 同义替换锚点</span>
+                <button class="locate-btn" onclick="locateSentence('s4')">定位原文第 2 段</button>
+              </div>
+              <div>例证题核心：例子服务于前句 <em>"nuanced outcome"</em> 及后句 <em>"not in the total disappearance of jobs, but..."</em>。</div>
+            </div>
+            <div class="private-note-cite" id="cite-2" style="display:none;"></div>
+            <div class="distractor-list">
+              <div class="distractor-row"><span class="trap-badge">正反混淆</span><strong>A 项：</strong>与原文 <em>"did not eliminate bookkeepers wholesale"</em> 相反。</div>
+              <div class="distractor-row"><span class="trap-badge">无中生有</span><strong>B 项：</strong>原文未提及记账员“抵制”软件。</div>
+              <div class="distractor-row"><span class="trap-badge">张冠李戴</span><strong>D 项：</strong>把记账员被替代的部分安在了财务分析师头上。</div>
+            </div>
+            <button class="btn btn-soft" style="height:30px; font-size:12px;" onclick="toggleVariant(2)">⚡ 针对错因生成「举一反三」变式题</button>
+            <div class="variant-box" id="variant-2"></div>
+          </div>
+        </div>
+
+        <div class="q-card">
+          <div class="q-title">3. Which of the following would the author most likely agree with regarding higher education?</div>
+          <div class="options-list" data-qid="3">
+            <div class="opt-item" onclick="selectOpt(3, 'A')"><span class="opt-letter">A</span><span>Universities should prioritize rule-based training to ensure stability.</span></div>
+            <div class="opt-item" onclick="selectOpt(3, 'B')"><span class="opt-letter">B</span><span>Students need cross-disciplinary judgment to stay competitive.</span></div>
+            <div class="opt-item" onclick="selectOpt(3, 'C')"><span class="opt-letter">C</span><span>Static memorization remains the safest path to career security.</span></div>
+            <div class="opt-item" onclick="selectOpt(3, 'D')"><span class="opt-letter">D</span><span>Machines will soon replicate all forms of human problem framing.</span></div>
+          </div>
+          <div class="ai-analysis" id="analysis-3">
+            <div class="anchor-box">
+              <div class="anchor-header">
+                <span>✅ 正确项 [B] 同义替换锚点</span>
+                <button class="locate-btn" onclick="locateSentence('s8')">定位原文第 3 段</button>
+              </div>
+              <div>原文 <em>"cultivating cross-disciplinary judgment... offers a more durable safeguard"</em>。</div>
+            </div>
+            <div class="private-note-cite" id="cite-3" style="display:none;"></div>
+            <div class="distractor-list">
+              <div class="distractor-row"><span class="trap-badge">正反混淆</span><strong>A / C 项：</strong>原文指出死记硬背与规则执行会导致技能快速贬值。</div>
+              <div class="distractor-row"><span class="trap-badge">正反混淆</span><strong>D 项：</strong>原文明确说机器仍很难复制问题界定能力（<em>"struggle to replicate"</em>）。</div>
+            </div>
+            <button class="btn btn-soft" style="height:30px; font-size:12px;" onclick="toggleVariant(3)">⚡ 针对错因生成「举一反三」变式题</button>
+            <div class="variant-box" id="variant-3"></div>
+          </div>
+        </div>
+
+        <button class="btn btn-primary" id="submitBtn" style="width:100%; height:44px; justify-content:center; font-size:14px;" onclick="submitAnswers()">
+          交卷并启动 AI 命题人剖析
+        </button>
+      </div>
+
+      <div class="diag-panel" id="diagPanel">
+        <div class="stat-grid">
+          <div class="stat-card">
+            <div class="stat-label">本篇正确率</div>
+            <div class="stat-val" id="diagAcc">--</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">做题总耗时</div>
+            <div class="stat-val" id="diagTime">--</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">首要踩坑陷阱</div>
+            <div class="stat-val" id="diagTrap" style="font-size:16px; padding-top:4px;">待交卷诊断</div>
+          </div>
+        </div>
+
+        <div class="plan-card">
+          <h4>🤖 AI 学习画像自调优（下一阶段复习系统已更新）</h4>
+          <ul id="planList">
+            <li>请先在「做题与命题剖析」完成作答并交卷，系统将自动评估薄弱点并生成下轮专项训练。</li>
+          </ul>
+        </div>
+
+        <div class="q-card" style="background: var(--bg-page);">
+          <div style="font-size:14px; font-weight:600; margin-bottom:8px;">📸 小红书打卡 / 阶段战报预览</div>
+          <div id="sharePreview" style="font-size:13px; color:var(--ink-secondary); line-height:1.7;">
+            完成本篇训练后，此处将自动生成你的「干扰项避坑战报」与 FSRS 记忆树新增词数。
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Private KB Upload Modal -->
+  <div class="modal-backdrop" id="kbModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title">导入私有备考资料（本地隔离解析）</div>
+        <button class="btn" style="height:28px; padding:0 10px;" onclick="closeKbModal()">关闭</button>
+      </div>
+      <p style="font-size:13px; color:var(--ink-secondary); margin-bottom:14px;">
+        仅支持考研英语资料。你导入的讲义与笔记保存在本地，不对外分发，AI 讲题时会自动联动对照。
+      </p>
+      <label class="dropzone">
+        <input type="file" id="fileInput" accept=".txt,.md,.pdf" style="display:none;" onchange="handleFileUpload(event)" />
+        <div style="font-weight:600; font-size:14px;">点击选择本地文件 (.txt / .md / .pdf)</div>
+        <div style="font-size:12px; color:var(--ink-muted); margin-top:4px;">或使用下方内置示例讲义体验联动效果</div>
+      </label>
+      <div style="display:flex; justify-content:flex-end;">
+        <button class="btn btn-primary" onclick="loadSampleKb()">一键加载示例：《名师阅读逻辑九步法》笔记</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Multi-Model Settings Modal -->
+  <div class="modal-backdrop" id="modelModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title">多模型接口配置（OpenAI 兼容协议）</div>
+        <button class="btn" style="height:28px; padding:0 10px;" onclick="closeModelModal()">关闭</button>
+      </div>
+      <p style="font-size:13px; color:var(--ink-secondary); margin-bottom:14px;">
+        支持接入 DeepSeek、通义千问、Gemini、OpenAI 或本地 Ollama。密钥仅保存在本地浏览器，留空则使用离线演示模式。
+      </p>
+      <div class="field-group">
+        <label class="field-label">预设模板</label>
+        <select class="field-input" onchange="applyModelPreset(this.value)">
+          <option value="demo">离线演示模式（无需 Key）</option>
+          <option value="deepseek">DeepSeek (api.deepseek.com)</option>
+          <option value="qwen">通义千问 DashScope</option>
+          <option value="gemini">Google Gemini (OpenAI 兼容端点)</option>
+          <option value="ollama">本地 Ollama (localhost:11434)</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <label class="field-label">API Base URL</label>
+        <input class="field-input" id="apiBase" placeholder="https://api.deepseek.com/v1" />
+      </div>
+      <div class="field-group">
+        <label class="field-label">模型名称 (Model)</label>
+        <input class="field-input" id="apiModel" placeholder="deepseek-chat" />
+      </div>
+      <div class="field-group">
+        <label class="field-label">API Key</label>
+        <input class="field-input" id="apiKey" type="password" placeholder="sk-..." />
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
+        <button class="btn btn-primary" onclick="saveModelConfig()">保存配置</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="word-toast" id="wordToast"></div>
+
+  <script>
+    const answerKey = { 1: 'B', 2: 'C', 3: 'B' };
+    const userAnswers = {};
+    let submitted = false;
+    let privateKbLoaded = false;
+    let seconds = 0;
+
+    setInterval(() => {
+      if (!submitted) {
+        seconds++;
+        const m = String(Math.floor(seconds / 60)).padStart(2, '0');
+        const s = String(seconds % 60).padStart(2, '0');
+        document.getElementById('timer').textContent = `用时 ${m}:${s}`;
+      }
+    }, 1000);
+
+    const kbNotes = {
+      1: '📖 关联私有讲义：第一段出现 Yet 转折词，转折之后必出题；“upended consensus”属于典型观点颠覆信号。',
+      2: '📖 关联私有讲义：例证题黄金法则——例子本身不重要，永远往例子前后找总结性观点句。',
+      3: '📖 关联私有讲义：态度题注意 “Conversely（相反）” 之后的作者正向建议。'
+    };
+
+    const variantData = {
+      1: {
+        q: '【举一反三 · 防过度绝对】原文：AI tools assist doctors in spotting anomalies faster than human eyes, yet final diagnosis still requires clinical empathy.',
+        opts: [
+          { k: 'A', t: 'AI has completely replaced doctors in diagnostic work.', ok: false },
+          { k: 'B', t: 'AI supports anomaly detection, though human empathy remains essential.', ok: true }
+        ],
+        exp: 'A 项犯了【过度绝对】陷阱；B 项精准对应 yet 后的核心保留条件。'
+      },
+      2: {
+        q: '【举一反三 · 防正反混淆】原文：Online courses did not kill campus universities; rather, they pushed colleges to focus more on interactive seminars.',
+        opts: [
+          { k: 'A', t: 'Online courses will eventually shut down physical campuses.', ok: false },
+          { k: 'B', t: 'Digital tools reshape educational priorities instead of replacing campuses.', ok: true }
+        ],
+        exp: 'A 项犯了【正反混淆】陷阱；B 项抓住了例证背后的核心机制。'
+      },
+      3: {
+        q: '【举一反三 · 防正反混淆】原文：Focusing solely on test scores narrows curiosity, whereas project-based learning nurtures adaptability.',
+        opts: [
+          { k: 'A', t: 'Using project-based learning to foster adaptable thinking.', ok: true },
+          { k: 'B', t: 'Relying exclusively on test scores for long-term adaptability.', ok: false }
+        ],
+        exp: '抓住 whereas 对比结构，作者明确否定 solely on test scores。'
+      }
+    };
+
+    function changeTrack() {
+      const v = document.getElementById('trackSelect').value;
+      document.getElementById('paperTag').textContent = v === 'en1'
+        ? '2024 考研英语（一）· 阅读理解 Text 1（学硕长难句与推理强化）'
+        : '2024 考研英语（二）· 阅读理解 Text 1（专硕商业细节与因果强化）';
+    }
+
+    function selectOpt(qid, letter) {
+      if (submitted) return;
+      userAnswers[qid] = letter;
+      document.querySelectorAll(`.options-list[data-qid="${qid}"] .opt-item`).forEach((el, idx) => {
+        el.classList.toggle('selected', ['A', 'B', 'C', 'D'][idx] === letter);
+      });
+    }
+
+    function submitAnswers() {
+      if (Object.keys(userAnswers).length < 3) {
+        alert('请先完成全部 3 道题再交卷。');
+        return;
+      }
+      submitted = true;
+      let correctCount = 0;
+      const wrongTraps = [];
+
+      [1, 2, 3].forEach(qid => {
+        const picked = userAnswers[qid];
+        const right = answerKey[qid];
+        if (picked === right) correctCount++;
+        else wrongTraps.push(qid === 1 ? '过度绝对' : qid === 2 ? '例证正反混淆' : '态度判断失误');
+
+        document.querySelectorAll(`.options-list[data-qid="${qid}"] .opt-item`).forEach((el, idx) => {
+          const l = ['A', 'B', 'C', 'D'][idx];
+          el.classList.remove('selected');
+          if (l === right) el.classList.add('correct');
+          else if (l === picked && picked !== right) el.classList.add('wrong');
+        });
+
+        document.getElementById(`analysis-${qid}`).classList.add('visible');
+        if (privateKbLoaded) {
+          const citeEl = document.getElementById(`cite-${qid}`);
+          citeEl.style.display = 'block';
+          citeEl.textContent = kbNotes[qid];
+        }
+      });
+
+      const btn = document.getElementById('submitBtn');
+      btn.textContent = `已交卷 · 得分 ${correctCount}/3（可点击右上角查看阶段诊断）`;
+      btn.classList.remove('btn-primary');
+      btn.classList.add('btn-soft');
+
+      const acc = Math.round((correctCount / 3) * 100);
+      document.getElementById('diagAcc').textContent = `${acc}%`;
+      document.getElementById('diagTime').textContent = document.getElementById('timer').textContent.replace('用时 ', '');
+      document.getElementById('diagTrap').textContent = wrongTraps.length ? wrongTraps[0] : '零失误 🎯';
+
+      const planList = document.getElementById('planList');
+      planList.innerHTML = correctCount === 3
+        ? `<li><strong>掌握度评估：</strong>本篇核心命题逻辑已全部掌握。</li><li><strong>下轮动态调优：</strong>自动提升至高难社科长难句篇目，词汇纳入 FSRS 队列。</li>`
+        : `<li><strong>薄弱点锁定：</strong>你在【${wrongTraps.join('、')}】出现失误。</li><li><strong>下轮动态调优：</strong>已自动降权普通细节题，下轮优先推送 3 篇同陷阱专项真题。</li>`;
+
+      document.getElementById('sharePreview').innerHTML = `
+        <strong>📅 今日考研英语闭环打卡</strong><br>
+        ✅ 完成精研训练（正确率 ${acc}%）<br>
+        🎯 下阶段 AI 自动调优重点：${wrongTraps.length ? wrongTraps[0] : '高难长难句提速'}
+      `;
+    }
+
+    function locateSentence(id) {
+      document.querySelectorAll('.sentence').forEach(el => el.classList.remove('highlighted'));
+      const target = document.getElementById(id);
+      if (target) {
+        target.classList.add('highlighted');
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
+
+    function toggleSyntax() {
+      const box = document.getElementById('syntaxBox2');
+      const btn = document.getElementById('syntaxToggleBtn');
+      const isVis = box.classList.toggle('visible');
+      btn.classList.toggle('active', isVis);
+      btn.textContent = isVis ? '长难句拆解：开' : '长难句拆解：关';
+    }
+
+    function toggleVariant(qid) {
+      const box = document.getElementById(`variant-${qid}`);
+      if (box.classList.contains('visible')) { box.classList.remove('visible'); return; }
+      const d = variantData[qid];
+      box.innerHTML = `
+        <div style="font-size:13px; font-weight:600; margin-bottom:8px; color:var(--accent);">${d.q}</div>
+        <div style="display:flex; flex-direction:column; gap:6px;">
+          ${d.opts.map(o => `<button class="btn" style="height:auto; padding:8px 12px; text-align:left; white-space:normal;" onclick="checkVariant(this, ${o.ok}, '${d.exp}')"><strong>${o.k}.</strong>&nbsp;${o.t}</button>`).join('')}
+        </div>
+        <div class="variant-feedback" style="margin-top:8px; font-size:12px; display:none;"></div>
+      `;
+      box.classList.add('visible');
+    }
+
+    function checkVariant(btnEl, isOk, exp) {
+      const fb = btnEl.closest('.variant-box').querySelector('.variant-feedback');
+      fb.style.display = 'block';
+      fb.style.color = isOk ? 'var(--success)' : 'var(--danger)';
+      fb.innerHTML = `${isOk ? '✅ 举一反三通过！' : '❌ 再次踩坑：'}${exp}`;
+    }
+
+    function switchTab(name) {
+      const isPractice = name === 'practice';
+      document.getElementById('tabPractice').classList.toggle('active', isPractice);
+      document.getElementById('tabDiag').classList.toggle('active', !isPractice);
+      document.getElementById('practicePanel').style.display = isPractice ? 'block' : 'none';
+      document.getElementById('diagPanel').classList.toggle('visible', !isPractice);
+    }
+
+    function openKbModal() { document.getElementById('kbModal').classList.add('open'); }
+    function closeKbModal() { document.getElementById('kbModal').classList.remove('open'); }
+    function openModelModal() { document.getElementById('modelModal').classList.add('open'); }
+    function closeModelModal() { document.getElementById('modelModal').classList.remove('open'); }
+
+    function applyModelPreset(val) {
+      const presets = {
+        demo: { base: '', model: '' },
+        deepseek: { base: 'https://api.deepseek.com/v1', model: 'deepseek-chat' },
+        qwen: { base: 'https://dashscope.aliyuncs.com/compatible-mode/v1', model: 'qwen-plus' },
+        gemini: { base: 'https://generativelanguage.googleapis.com/v1beta/openai/', model: 'gemini-2.5-flash' },
+        ollama: { base: 'http://localhost:11434/v1', model: 'qwen2.5:7b' }
+      };
+      document.getElementById('apiBase').value = presets[val].base;
+      document.getElementById('apiModel').value = presets[val].model;
+    }
+
+    function saveModelConfig() {
+      const model = document.getElementById('apiModel').value.trim();
+      localStorage.setItem('ky_api_base', document.getElementById('apiBase').value.trim());
+      localStorage.setItem('ky_api_model', model);
+      localStorage.setItem('ky_api_key', document.getElementById('apiKey').value.trim());
+      document.getElementById('modelBtn').textContent = model ? `🤖 模型: ${model}` : '🤖 模型: 离线演示';
+      closeModelModal();
+    }
+
+    function applyKbLoaded(name) {
+      privateKbLoaded = true;
+      document.getElementById('kbBanner').classList.add('loaded');
+      document.getElementById('kbStatusText').textContent = `✅ 已挂载私有资料：${name}`;
+      if (submitted) {
+        [1, 2, 3].forEach(qid => {
+          const citeEl = document.getElementById(`cite-${qid}`);
+          citeEl.style.display = 'block';
+          citeEl.textContent = kbNotes[qid];
+        });
+      }
+      closeKbModal();
+    }
+    function loadSampleKb() { applyKbLoaded('《名师阅读逻辑九步法》笔记.pdf'); }
+    function handleFileUpload(e) { if (e.target.files[0]) applyKbLoaded(e.target.files[0].name); }
+
+    let toastTimer;
+    function showWord(word, phonetic, def, tag) {
+      const toast = document.getElementById('wordToast');
+      toast.innerHTML = `<strong>${word}</strong> <span style="color:#D1D5DB;">${phonetic}</span><div style="margin-top:4px;">${def}</div><div style="margin-top:6px; font-size:11px; color:#93C5FD;">${tag} · 已加入记忆树</div>`;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 4000);
+    }
+  </script>
+</body>
+</html>
