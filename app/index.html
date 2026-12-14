@@ -501,34 +501,50 @@
   <div class="modal-backdrop" id="modelModal">
     <div class="modal-card">
       <div class="modal-header">
-        <div class="modal-title">多模型接口配置（OpenAI 兼容协议）</div>
+        <div class="modal-title">AI 模型配置（只需选服务商 + 填 Key）</div>
         <button class="btn" style="height:28px; padding:0 10px;" onclick="closeModelModal()">关闭</button>
       </div>
       <p style="font-size:13px; color:var(--ink-secondary); margin-bottom:14px;">
-        支持 DeepSeek、通义千问、Gemini、OpenAI 或本地 Ollama。密钥仅保存在本地浏览器；填写 Key 后，交卷与举一反三将实时调用大模型。
+        选好服务商后只需填入一个 API Key，点击「自动识别」即可获取最新可用模型；密钥仅保存在本地。
       </p>
       <div class="field-group">
-        <label class="field-label">预设模板</label>
+        <label class="field-label">1. 选择 AI 服务商</label>
         <select class="field-input" id="presetSelect" onchange="applyModelPreset(this.value)">
           <option value="demo">离线演示模式（无需 Key）</option>
-          <option value="deepseek">DeepSeek (api.deepseek.com)</option>
-          <option value="qwen">通义千问 DashScope</option>
-          <option value="gemini">Google Gemini (OpenAI 兼容端点)</option>
-          <option value="ollama">本地 Ollama (localhost:11434)</option>
+          <option value="deepseek">DeepSeek（深度求索）</option>
+          <option value="qwen">通义千问（阿里云百炼）</option>
+          <option value="kimi">Kimi（月之暗面 Moonshot）</option>
+          <option value="glm">智谱清言（GLM）</option>
+          <option value="doubao">字节豆包（火山方舟）</option>
+          <option value="spark">讯飞星火（Spark）</option>
+          <option value="gemini">Google Gemini（最新 3.8 / 4.0）</option>
+          <option value="openai">OpenAI（GPT）</option>
+          <option value="ollama">本地 Ollama（免费离线）</option>
         </select>
       </div>
-      <div class="field-group">
-        <label class="field-label">API Base URL</label>
-        <input class="field-input" id="apiBase" placeholder="https://api.deepseek.com/v1" />
+      <div class="field-group" id="apiKeyGroup">
+        <label class="field-label">2. 填写 API Key</label>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <input class="field-input" id="apiKey" type="password" placeholder="粘贴你的 API Key（如 sk-... / AIza...）" style="flex:1;" onpaste="setTimeout(() => fetchLatestModels(true), 180)" />
+          <button class="btn btn-soft" id="fetchModelsBtn" type="button" style="height:36px; flex-shrink:0;" onclick="fetchLatestModels(false)">🔄 自动识别最新模型</button>
+        </div>
       </div>
-      <div class="field-group">
-        <label class="field-label">模型名称 (Model)</label>
-        <input class="field-input" id="apiModel" placeholder="deepseek-chat" />
+      <div class="field-group" id="modelSelectGroup">
+        <label class="field-label">3. 选择模型</label>
+        <select class="field-input" id="modelSelect" onchange="syncModelFromSelect(this.value)"></select>
+        <div id="modelFetchStatus" style="font-size:12px; color:var(--ink-muted); margin-top:5px; min-height:16px;"></div>
       </div>
-      <div class="field-group">
-        <label class="field-label">API Key</label>
-        <input class="field-input" id="apiKey" type="password" placeholder="sk-..." />
-      </div>
+      <details id="advancedModelDetails" style="margin-top:8px; padding:10px 12px; border-radius:var(--radius-sm); background:var(--bg-page); border:1px solid var(--border);">
+        <summary style="font-size:12px; font-weight:600; color:var(--ink-secondary); cursor:pointer; user-select:none;">高级设置（自定义接口地址 / 手动指定模型）</summary>
+        <div class="field-group" style="margin-top:10px;">
+          <label class="field-label">API Base URL</label>
+          <input class="field-input" id="apiBase" placeholder="https://api.deepseek.com/v1" />
+        </div>
+        <div class="field-group" style="margin-bottom:0;">
+          <label class="field-label">手动输入模型名称 (Model ID)</label>
+          <input class="field-input" id="apiModel" placeholder="deepseek-chat" oninput="syncSelectFromInput(this.value)" />
+        </div>
+      </details>
       <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
         <button class="btn btn-primary" onclick="saveModelConfig()">保存配置</button>
       </div>
@@ -724,13 +740,7 @@
         }
       } catch (e) {}
 
-      const base = localStorage.getItem('ky_api_base') || '';
-      const model = localStorage.getItem('ky_api_model') || '';
-      const key = localStorage.getItem('ky_api_key') || '';
-      document.getElementById('apiBase').value = base;
-      document.getElementById('apiModel').value = model;
-      document.getElementById('apiKey').value = key;
-      if (base && model && key) document.getElementById('modelBtn').textContent = `🤖 ${model}`;
+      initModelModalState();
 
       changeTrack();
     });
@@ -821,10 +831,13 @@
 
     async function callLLM(userPrompt) {
       const cfg = getModelConfig();
-      if (!cfg.base || !cfg.model || !cfg.key) return null;
+      const isOllama = cfg.base.includes('localhost:11434');
+      if (!cfg.base || !cfg.model || (!cfg.key && !isOllama)) return null;
+      const headers = { 'Content-Type': 'application/json' };
+      if (cfg.key) headers['Authorization'] = `Bearer ${cfg.key}`;
       const resp = await fetch(`${cfg.base}/chat/completions`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${cfg.key}` },
+        headers,
         body: JSON.stringify({
           model: cfg.model,
           temperature: 0.3,
@@ -856,7 +869,7 @@
 
       const btn = document.getElementById('submitBtn');
       const cfg = getModelConfig();
-      const hasLiveModel = !!(cfg.base && cfg.model && cfg.key);
+      const hasLiveModel = !!(cfg.base && cfg.model && (cfg.key || cfg.base.includes('localhost:11434')));
       submitted = true;
 
       let correctCount = 0;
@@ -978,7 +991,7 @@
         exp: 'A 项犯了【绝对化用词/正反混淆】陷阱；B 项精准对应原文 While 对比后的核心结论。'
       };
 
-      if (cfg.base && cfg.model && cfg.key) {
+      if (cfg.base && cfg.model && (cfg.key || cfg.base.includes('localhost:11434'))) {
         const varBtn = document.getElementById(`var-btn-${qid}`);
         varBtn.disabled = true;
         varBtn.textContent = '⚡ 正在生成同陷阱变式题...';
@@ -1066,26 +1079,195 @@
       showBanner('info', '已清空自定义导入的真题，恢复内置示例题库。');
     }
 
-    function applyModelPreset(val) {
-      const presets = {
-        demo: { base: '', model: '' },
-        deepseek: { base: 'https://api.deepseek.com/v1', model: 'deepseek-chat' },
-        qwen: { base: 'https://dashscope.aliyuncs.com/compatible-mode/v1', model: 'qwen-plus' },
-        gemini: { base: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-2.5-flash' },
-        ollama: { base: 'http://localhost:11434/v1', model: 'qwen2.5:7b' }
-      };
-      document.getElementById('apiBase').value = presets[val].base;
-      document.getElementById('apiModel').value = presets[val].model;
+    const MODEL_PRESETS = {
+      demo: { name: '离线演示', base: '', models: [] },
+      deepseek: { name: 'DeepSeek', base: 'https://api.deepseek.com/v1', models: ['deepseek-chat', 'deepseek-reasoner'] },
+      qwen: { name: '通义千问', base: 'https://dashscope.aliyuncs.com/compatible-mode/v1', models: ['qwen-plus', 'qwen-max', 'qwen-turbo', 'qwen-long'] },
+      kimi: { name: 'Kimi', base: 'https://api.moonshot.cn/v1', models: ['kimi-latest', 'moonshot-v1-8k', 'moonshot-v1-32k'] },
+      glm: { name: '智谱 GLM', base: 'https://open.bigmodel.cn/api/paas/v4', models: ['glm-4-plus', 'glm-4-flash', 'glm-4-air'] },
+      doubao: { name: '字节豆包', base: 'https://ark.cn-beijing.volces.com/api/v3', models: ['doubao-1-5-pro-32k-250115', 'doubao-1-5-lite-32k-250115'] },
+      spark: { name: '讯飞星火', base: 'https://spark-api-open.xf-yun.com/v1', models: ['4.0Ultra', 'generalv3.5', 'lite'] },
+      gemini: { name: 'Gemini', base: 'https://generativelanguage.googleapis.com/v1beta/openai', models: ['gemini-3.8-flash', 'gemini-4-carbon', 'gemini-3.6-flash', 'gemini-3.1-flash-lite'] },
+      openai: { name: 'OpenAI', base: 'https://api.openai.com/v1', models: ['gpt-4o-mini', 'gpt-4o', 'o3-mini'] },
+      ollama: { name: '本地 Ollama', base: 'http://localhost:11434/v1', models: ['qwen2.5:7b', 'deepseek-r1:7b', 'llama3.1:8b'] }
+    };
+
+    function initModelModalState() {
+      const provider = localStorage.getItem('ky_api_provider') || 'demo';
+      const base = localStorage.getItem('ky_api_base') || '';
+      const model = localStorage.getItem('ky_api_model') || '';
+      const key = localStorage.getItem('ky_api_key') || '';
+      document.getElementById('presetSelect').value = MODEL_PRESETS[provider] ? provider : 'demo';
+      applyModelPreset(document.getElementById('presetSelect').value, true);
+      if (base) document.getElementById('apiBase').value = base;
+      if (model) {
+        document.getElementById('apiModel').value = model;
+        ensureModelOption(model);
+        document.getElementById('modelSelect').value = model;
+      }
+      document.getElementById('apiKey').value = key;
+      updateModelButtonLabel(base, model, key, provider);
+    }
+
+    function updateModelButtonLabel(base, model, key, provider) {
+      const isOllama = provider === 'ollama' || base.includes('localhost:11434');
+      const active = !!(base && model && (key || isOllama));
+      document.getElementById('modelBtn').textContent = active ? `🤖 ${model}` : '🤖 模型: 离线演示';
+    }
+
+    function populateModelSelect(models, selectedModel) {
+      const sel = document.getElementById('modelSelect');
+      if (!models || !models.length) {
+        sel.innerHTML = '<option value="">（离线演示模式，无需选择）</option>';
+        return;
+      }
+      sel.innerHTML = models.map(m => `<option value="${m}">${m}</option>`).join('');
+      if (selectedModel && models.includes(selectedModel)) {
+        sel.value = selectedModel;
+      } else {
+        sel.value = models[0];
+      }
+      document.getElementById('apiModel').value = sel.value;
+    }
+
+    function ensureModelOption(model) {
+      if (!model) return;
+      const sel = document.getElementById('modelSelect');
+      const exists = Array.from(sel.options).some(o => o.value === model);
+      if (!exists) {
+        const opt = document.createElement('option');
+        opt.value = model;
+        opt.textContent = `${model}（自定义）`;
+        sel.insertBefore(opt, sel.firstChild);
+      }
+    }
+
+    function syncModelFromSelect(val) {
+      document.getElementById('apiModel').value = val;
+    }
+
+    function syncSelectFromInput(val) {
+      const trimmed = val.trim();
+      if (!trimmed) return;
+      ensureModelOption(trimmed);
+      document.getElementById('modelSelect').value = trimmed;
+    }
+
+    function setModelFetchStatus(text, color) {
+      const el = document.getElementById('modelFetchStatus');
+      el.textContent = text || '';
+      el.style.color = color || 'var(--ink-muted)';
+    }
+
+    function applyModelPreset(val, keepExisting = false) {
+      const preset = MODEL_PRESETS[val] || MODEL_PRESETS.demo;
+      const isDemo = val === 'demo';
+      document.getElementById('apiKeyGroup').style.display = isDemo ? 'none' : 'block';
+      document.getElementById('modelSelectGroup').style.display = isDemo ? 'none' : 'block';
+      document.getElementById('advancedModelDetails').style.display = isDemo ? 'none' : 'block';
+      if (val === 'ollama') {
+        document.getElementById('apiKey').placeholder = '本地 Ollama 可留空，直接点右侧自动识别';
+      } else if (val === 'doubao') {
+        document.getElementById('apiKey').placeholder = '粘贴火山方舟 API Key（如使用推理接入点请在高级设置填写 ep-xxx）';
+      } else {
+        document.getElementById('apiKey').placeholder = '粘贴你的 API Key（如 sk-... / AIza...）';
+      }
+      if (!keepExisting) {
+        document.getElementById('apiBase').value = preset.base;
+        populateModelSelect(preset.models, preset.models[0] || '');
+        setModelFetchStatus(isDemo ? '' : '已加载推荐模型；填入 Key 后可点击「自动识别最新模型」同步最新列表。', 'var(--ink-muted)');
+      } else {
+        populateModelSelect(preset.models, preset.models[0] || '');
+      }
+    }
+
+    function sortDetectedModels(ids, provider) {
+      const unique = Array.from(new Set(ids)).filter(Boolean);
+      const banned = /embedding|rerank|tts|whisper|dall-e|moderation|audio|realtime|imagen|veo|aqa|robotics|computer-use|gemini-2\.|gemini-1\./i;
+      const filtered = unique.filter(id => !banned.test(id));
+      const pool = filtered.length ? filtered : unique;
+      return pool.sort((a, b) => {
+        if (provider === 'gemini') {
+          const score = id => {
+            if (/gemini-4/i.test(id)) return 400;
+            if (/gemini-3\.8-flash/i.test(id)) return 390;
+            if (/gemini-3\.6/i.test(id)) return 360;
+            if (/gemini-3/i.test(id)) return 320;
+            return 100;
+          };
+          const diff = score(b) - score(a);
+          if (diff !== 0) return diff;
+        }
+        return b.localeCompare(a, undefined, { numeric: true, sensitivity: 'base' });
+      });
+    }
+
+    async function fetchLatestModels(silent = false) {
+      const provider = document.getElementById('presetSelect').value;
+      if (provider === 'demo') return;
+      const base = document.getElementById('apiBase').value.trim().replace(/\/+$/, '');
+      const key = document.getElementById('apiKey').value.trim();
+      const isOllama = provider === 'ollama' || base.includes('localhost:11434');
+      if (!key && !isOllama) {
+        if (!silent) setModelFetchStatus('请先填入 API Key，再点击自动识别。', 'var(--warn)');
+        return;
+      }
+      const btn = document.getElementById('fetchModelsBtn');
+      btn.disabled = true;
+      btn.textContent = '识别中...';
+      setModelFetchStatus('正在连接服务商接口获取最新可用模型列表...', 'var(--accent)');
+      try {
+        let ids = [];
+        if (provider === 'gemini' || base.includes('generativelanguage.googleapis.com')) {
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`);
+          if (res.ok) {
+            const data = await res.json();
+            ids = (data.models || [])
+              .filter(m => !m.supportedGenerationMethods || m.supportedGenerationMethods.includes('generateContent'))
+              .map(m => String(m.name || '').replace(/^models\//, ''));
+          }
+        }
+        if (!ids.length) {
+          const headers = key ? { 'Authorization': `Bearer ${key}` } : {};
+          const res = await fetch(`${base}/models`, { headers });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          const rawList = data.data || data.models || [];
+          ids = rawList.map(item => typeof item === 'string' ? item : (item.id || item.name || ''));
+        }
+        const sorted = sortDetectedModels(ids, provider);
+        if (!sorted.length) throw new Error('接口未返回可用对话模型');
+        populateModelSelect(sorted, sorted[0]);
+        setModelFetchStatus(`✅ 已识别 ${sorted.length} 个最新模型，并自动选中：${sorted[0]}`, 'var(--success)');
+      } catch (err) {
+        const fallback = (MODEL_PRESETS[provider] && MODEL_PRESETS[provider].models) || [];
+        if (fallback.length) populateModelSelect(fallback, fallback[0]);
+        setModelFetchStatus(`⚠️ 自动识别失败（${err.message}），已保留内置推荐模型；也可在下方高级设置手动填写。`, 'var(--warn)');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '🔄 自动识别最新模型';
+      }
     }
 
     function saveModelConfig() {
+      const provider = document.getElementById('presetSelect').value;
       const model = document.getElementById('apiModel').value.trim();
       const base = document.getElementById('apiBase').value.trim();
       const key = document.getElementById('apiKey').value.trim();
+      if (provider === 'demo') {
+        localStorage.setItem('ky_api_provider', 'demo');
+        localStorage.setItem('ky_api_base', '');
+        localStorage.setItem('ky_api_model', '');
+        localStorage.setItem('ky_api_key', '');
+        updateModelButtonLabel('', '', '', 'demo');
+        closeModelModal();
+        return;
+      }
+      localStorage.setItem('ky_api_provider', provider);
       localStorage.setItem('ky_api_base', base);
       localStorage.setItem('ky_api_model', model);
       localStorage.setItem('ky_api_key', key);
-      document.getElementById('modelBtn').textContent = (base && model && key) ? `🤖 ${model}` : '🤖 模型: 离线演示';
+      updateModelButtonLabel(base, model, key, provider);
       closeModelModal();
     }
 
