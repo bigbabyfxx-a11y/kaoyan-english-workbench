@@ -615,7 +615,7 @@
           <option value="glm">智谱清言（GLM）</option>
           <option value="doubao">字节豆包（火山方舟）</option>
           <option value="spark">讯飞星火（Spark）</option>
-          <option value="gemini">Google Gemini（最新 3.8 / 4.0）</option>
+          <option value="gemini">Google Gemini（最新 4.0 / 3.8）</option>
           <option value="openai">OpenAI（GPT）</option>
           <option value="ollama">本地 Ollama（免费离线）</option>
         </select>
@@ -972,19 +972,39 @@
       if (!cfg.base || !cfg.model || (!cfg.key && !isOllama)) return null;
       const headers = { 'Content-Type': 'application/json' };
       if (cfg.key) headers['Authorization'] = `Bearer ${cfg.key}`;
-      const resp = await fetch(`${cfg.base}/chat/completions`, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({
-          model: cfg.model,
-          temperature: 0.3,
-          messages: [
-            { role: 'system', content: KAOYAN_SYSTEM_PROMPT },
-            { role: 'user', content: userPrompt }
-          ]
-        })
+      const payload = JSON.stringify({
+        model: cfg.model,
+        temperature: 0.3,
+        messages: [
+          { role: 'system', content: KAOYAN_SYSTEM_PROMPT },
+          { role: 'user', content: userPrompt }
+        ]
       });
-      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+
+      let resp = await fetch(`${cfg.base}/chat/completions`, { method: 'POST', headers, body: payload });
+      if (resp.status === 429) {
+        await new Promise(r => setTimeout(r, 1500));
+        resp = await fetch(`${cfg.base}/chat/completions`, { method: 'POST', headers, body: payload });
+      }
+
+      if (!resp.ok) {
+        let detail = '';
+        try {
+          const errData = await resp.json();
+          detail = errData?.error?.message || errData?.message || '';
+        } catch (e) {}
+        if (resp.status === 404) {
+          throw new Error(`HTTP 404 模型「${cfg.model}」不存在或接口地址有误，请打开模型配置点击「🔄 自动识别最新模型」${detail ? `（${detail}）` : ''}`);
+        }
+        if (resp.status === 429) {
+          throw new Error(`HTTP 429 请求过于频繁或免费额度已用尽，请稍等几秒重试，或切换为 Flash / 其他服务商${detail ? `（${detail}）` : ''}`);
+        }
+        if (resp.status === 401 || resp.status === 403) {
+          throw new Error(`HTTP ${resp.status} API Key 无效或无权限，请检查密钥${detail ? `（${detail}）` : ''}`);
+        }
+        throw new Error(`HTTP ${resp.status}${detail ? `：${detail}` : ''}`);
+      }
+
       const data = await resp.json();
       const raw = data.choices?.[0]?.message?.content || '';
       const cleaned = raw.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/i, '').trim();
@@ -1289,7 +1309,7 @@
       glm: { name: '智谱 GLM', base: 'https://open.bigmodel.cn/api/paas/v4', models: ['glm-4-plus', 'glm-4-flash', 'glm-4-air'] },
       doubao: { name: '字节豆包', base: 'https://ark.cn-beijing.volces.com/api/v3', models: ['doubao-1-5-pro-32k-250115', 'doubao-1-5-lite-32k-250115'] },
       spark: { name: '讯飞星火', base: 'https://spark-api-open.xf-yun.com/v1', models: ['4.0Ultra', 'generalv3.5', 'lite'] },
-      gemini: { name: 'Gemini', base: 'https://generativelanguage.googleapis.com/v1beta/openai', models: ['gemini-3.8-flash', 'gemini-4-carbon', 'gemini-3.6-flash', 'gemini-3.1-flash-lite'] },
+      gemini: { name: 'Gemini', base: 'https://generativelanguage.googleapis.com/v1beta/openai', models: ['gemini-3.8-flash', 'gemini-4-carbon', 'gemini-4-neon', 'gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash'] },
       openai: { name: 'OpenAI', base: 'https://api.openai.com/v1', models: ['gpt-4o-mini', 'gpt-4o', 'o3-mini'] },
       ollama: { name: '本地 Ollama', base: 'http://localhost:11434/v1', models: ['qwen2.5:7b', 'deepseek-r1:7b', 'llama3.1:8b'] }
     };
@@ -1389,16 +1409,20 @@
 
     function sortDetectedModels(ids, provider) {
       const unique = Array.from(new Set(ids)).filter(Boolean);
-      const banned = /embedding|rerank|tts|whisper|dall-e|moderation|audio|realtime|imagen|veo|aqa|robotics|computer-use|gemini-2\.|gemini-1\./i;
+      const banned = /embedding|rerank|tts|whisper|dall-e|moderation|audio|realtime|imagen|veo|aqa|robotics|computer-use|live|transcribe|nano-banana|genie|omni|gemini-1\./i;
       const filtered = unique.filter(id => !banned.test(id));
       const pool = filtered.length ? filtered : unique;
       return pool.sort((a, b) => {
         if (provider === 'gemini') {
           const score = id => {
+            if (/gemini-3\.8-flash/i.test(id)) return 430;
+            if (/gemini-4-neon/i.test(id)) return 420;
+            if (/gemini-4-carbon/i.test(id)) return 410;
             if (/gemini-4/i.test(id)) return 400;
-            if (/gemini-3\.8-flash/i.test(id)) return 390;
-            if (/gemini-3\.6/i.test(id)) return 360;
-            if (/gemini-3/i.test(id)) return 320;
+            if (/gemini-3\.6/i.test(id)) return 380;
+            if (/gemini-3\.5-flash-lite/i.test(id)) return 360;
+            if (/gemini-3/i.test(id)) return 340;
+            if (/gemini-2\.5/i.test(id)) return 250;
             return 100;
           };
           const diff = score(b) - score(a);
