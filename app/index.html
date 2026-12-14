@@ -706,11 +706,21 @@
       }
     }, 1000);
 
-    window.addEventListener('DOMContentLoaded', () => {
+    window.addEventListener('DOMContentLoaded', async () => {
+      try {
+        const res = await fetch('./papers_bundle.json');
+        if (res.ok) {
+          const bundled = await res.json();
+          if (Array.isArray(bundled) && bundled.length) {
+            allPapers = [...bundled, ...builtinPapers];
+          }
+        }
+      } catch (e) {}
+
       try {
         const savedCustom = JSON.parse(localStorage.getItem('ky_custom_papers') || '[]');
         if (Array.isArray(savedCustom) && savedCustom.length) {
-          allPapers = [...builtinPapers, ...savedCustom];
+          allPapers = [...allPapers, ...savedCustom];
         }
       } catch (e) {}
 
