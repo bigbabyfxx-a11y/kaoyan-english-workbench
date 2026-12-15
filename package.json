@@ -1,6 +1,6 @@
 {
   "name": "kaoyan-english-workbench",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "author": "Kaoyan English Workbench",
   "description": "面向中国大陆考研英语（英语一/英语二）的 AI 研习工作台：原卷精研、私有讲义隔离、干扰项剖析、举一反三与多模型适配",
   "main": "electron/main.js",
